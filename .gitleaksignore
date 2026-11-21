@@ -1,0 +1,5 @@
+# Known, intentional test fixtures (not real secrets):
+# a throw-away private key used only to start a local TLS test server
+# ("Public test fixtures only. Never use this key for a real service.").
+admin/inte/router-live-reader.test.mjs:private-key:12
+app/inte/src/lib/inte-src-lib-mikrotik-tls.test.ts:private-key:11

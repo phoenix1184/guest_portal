@@ -1,0 +1,39 @@
+{
+  "name": "guest-portal-admin",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "build:production": "tsc -p tsconfig.json",
+    "audit:production": "npm audit --omit=dev --audit-level=low --json",
+    "test": "npm run build && npm run test:public",
+    "test:public": "node --test --test-concurrency=1 public-basics.test.mjs",
+    "check:public": "npm run audit:production && npm run typecheck && npm test",
+    "check": "npm run check:private && npm run check:public-build",
+    "check:public-build": "node --check public-build-check.mjs && node public-build-check.mjs",
+    "check:private": "npm run check:public && npm run test:private && npm run test:styles",
+    "test:styles": "node --test inte/stylesheet.test.mjs",
+    "test:unit": "node --test --test-concurrency=1 inte/guest-revocation.test.mjs inte/auth-guard.test.mjs inte/guest-revocation-mikrotik.test.mjs inte/http-security.test.mjs inte/same-origin-action.test.mjs inte/godmode-credentials.test.mjs inte/godmode-sessions.test.mjs inte/godmode-routes.test.mjs inte/router-reconciliation.test.mjs inte/router-reference-inventory.test.mjs inte/router-reconciliation-service.test.mjs inte/mikrotik-settings.test.mjs inte/router-read-client.test.mjs inte/router-live-reader.test.mjs inte/router-reconciliation-live.test.mjs inte/router-reconciliation-http.test.mjs inte/router-reconciliation-ui.test.mjs inte/router-import-store.test.mjs inte/router-import-http.test.mjs inte/router-import-ui.test.mjs inte/router-import-diagnosis-invalid.test.mjs inte/i18n.test.mjs inte/holiday-approval.test.mjs inte/shared-modules.test.mjs inte/budget-reset.test.mjs inte/onsend-markers.test.mjs",
+    "test:private": "{ npm run test:unit && node --test inte/superadmin-action-policy.test.mjs inte/router-expiry-comparison.test.mjs inte/router-cleanup-batch-plan.test.mjs inte/admin-details-ui.test.mjs; } > inte/admin-test-results.log 2>&1; result=$?; printf '\\nADMIN_TEST_EXIT_CODE=%s\\n' \"$result\" >> inte/admin-test-results.log; cat inte/admin-test-results.log; exit \"$result\"",
+    "start": "node dist/admin-prod-src-server.js"
+  },
+  "dependencies": {
+    "@fastify/helmet": "^13.0.0",
+    "@fastify/rate-limit": "^10.2.2",
+    "fastify": "^5.12.6",
+    "pg": "^8.16.3",
+    "qrcode": "^1.5.4"
+  },
+  "overrides": {
+    "fast-uri@^3.0.0": "3.1.9",
+    "fast-uri@^4.0.0": "4.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "@types/pg": "^8.15.5",
+    "@types/qrcode": "^1.5.5",
+    "esbuild": "0.28.2",
+    "typescript": "^5.9.2"
+  }
+}

@@ -1,0 +1,17 @@
+# Lokale, installationsspezifische Testkonfiguration.
+# Die versionierte Vorlage lautet guest-portal.test.env.example.
+guest-portal.test.env
+guest-portal.test.env.bak-*
+
+# Lokale Testsecrets; niemals versionieren.
+secrets/*
+!secrets/.gitkeep
+
+# Generierte Testreports und E2E-Artefakte; niemals versionieren.
+reports/*
+!reports/.gitkeep
+
+# Lokale Diagnose- und temporäre Testartefakte.
+tmp/
+*.log
+*.tmp

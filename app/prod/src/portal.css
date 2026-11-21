@@ -1,0 +1,66 @@
+/* Neutral guest portal defaults. No branding or external resources. */
+:root { color-scheme: light; --background: #f5f5f5; --surface: #ffffff; --text: #202020; --muted: #555555; --border: #767676; --accent: #2456a6; --success: #216331; --warning: #744c00; }
+* { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; }
+body { color: var(--text); background: var(--background); font-family: system-ui, sans-serif; line-height: 1.5; overflow-wrap: anywhere; }
+button, input, select { font: inherit; }
+.portal-shell { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+.portal-card { width: 100%; max-width: 560px; min-width: 0; padding: 24px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.portal-header { text-align: center; }
+.brand-logo { display: block; max-width: min(180px, 100%); height: auto; margin: 0 auto 20px; }
+h1, h2, h3 { line-height: 1.25; }
+h1 { margin: 12px 0; font-size: 2rem; }
+h2 { margin: 28px 0 12px; font-size: 1.4rem; }
+h3 { margin: 24px 0 12px; font-size: 1.15rem; }
+.portal-eyebrow { margin: 0; font-weight: 700; }
+.portal-intro, .section-intro { color: var(--muted); margin: 12px 0 20px; }
+.status-pill, .availability-badge { display: inline-block; padding: 5px 10px; border: 1px solid currentColor; border-radius: 4px; font-size: .9rem; }
+.status-pill { margin: 0; }
+.status-pill[data-status="normal"] { color: var(--text); background: var(--surface); }
+.status-pill[data-status="success"] { color: var(--success); background: var(--surface); }
+.status-pill[data-status="error"] { color: #8a1924; background: var(--surface); }
+.availability-badge { margin-top: 20px; color: var(--warning); }
+.progress-track { height: 6px; margin-top: 24px; overflow: hidden; background: #dddddd; }
+.progress-bar { width: 33.333%; height: 100%; background: var(--accent); }
+.step-label { margin: 8px 0 0; color: var(--muted); text-align: right; font-size: .9rem; }
+.registration-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 24px; }
+.registration-tab { min-width: 0; margin: 0; padding: 10px 4px; color: var(--text); background: var(--surface); font-size: .9rem; }
+.registration-tab[aria-selected="true"] { color: #ffffff; background: var(--accent); border-color: var(--accent); }
+.registration-panel { min-width: 0; }
+label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-top: 18px; font-weight: 600; }
+.optional-label, .required-label { color: var(--muted); font-size: .85rem; font-weight: 400; }
+input, select { width: 100%; min-width: 0; min-height: 48px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 4px; color: var(--text); background: var(--surface); }
+input::placeholder { color: #666666; opacity: 1; }
+button { width: 100%; min-height: 48px; margin-top: 20px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 4px; color: #ffffff; background: var(--accent); font-weight: 600; cursor: pointer; }
+button:not(:disabled):hover { filter: brightness(.9); }
+.secondary-button { margin-top: 12px; color: var(--text); background: var(--surface); border-color: var(--border); }
+button:disabled, input:disabled, select:disabled { color: #555555; background: #e8e8e8; border-color: #999999; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.form-hint { margin: 10px 0 0; color: var(--muted); font-size: .9rem; }
+.success-icon { display: grid; place-items: center; width: 56px; height: 56px; margin: 28px auto 12px; border: 2px solid var(--success); border-radius: 50%; color: var(--success); font-size: 2rem; }
+#step-3 { text-align: center; }
+#step-3 h2 { color: var(--success); }
+.portal-footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: .9rem; text-align: center; }
+[hidden] { display: none !important; }
+@media (max-width: 360px) { .portal-shell { padding: 12px 8px; } .portal-card { padding: 16px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* Standalone confirmation, activation and QR pages. */
+.portal-document main { width: min(100% - 2rem, 36rem); margin: 0 auto; padding: 2rem 0; }
+.portal-document .wordmark { margin: 0 0 1rem; color: var(--muted); text-align: center; font-weight: 600; }
+.portal-document .card { padding: 1.5rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
+.portal-document h1 { font-size: clamp(1.4rem, 6vw, 2rem); }
+.portal-document .icon { margin-bottom: 1rem; font-size: 2rem; font-weight: 700; }
+.portal-document .success .icon { color: var(--success); }
+.portal-document .error .icon { color: #8a1924; }
+.portal-document .notice { margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--warning); color: var(--text); background: var(--surface); }
+.portal-document .steps { padding-left: 1.5rem; }
+.portal-document .pairing-code { margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--border); font-family: ui-monospace, monospace; font-size: clamp(2rem, 10vw, 3rem); font-weight: 700; text-align: center; }
+.portal-document .footnote { margin-top: 1.5rem; color: var(--muted); font-size: .9rem; }
+.portal-document .button { display: block; width: 100%; min-height: 48px; margin-top: 1.5rem; padding: .75rem 1rem; border: 1px solid var(--accent); border-radius: 4px; color: #ffffff; background: var(--accent); font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+
+/* Language switcher (?lang=xx) */
+.language-switch { display: flex; justify-content: flex-end; gap: 0.25rem; margin: 0 0 12px; font-size: 0.8rem; }
+.language-switch a { padding: 2px 8px; border-radius: 999px; color: inherit; text-decoration: none; opacity: 0.65; }
+.language-switch a[aria-current="true"] { font-weight: 700; opacity: 1; outline: 1px solid currentColor; }
+.language-switch a:focus-visible { outline: 2px solid currentColor; opacity: 1; }

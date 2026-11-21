@@ -1,0 +1,27 @@
+# dependencies / build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# local configuration and secrets - never commit
+.env
+*.env
+!.env.example
+!app/inte/guest-portal.test.env.example
+secrets/
+private/
+branding/
+certs/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# logs and editor files
+*.log
+*.log.*
+.DS_Store
+.idea/
+.vscode/

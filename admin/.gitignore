@@ -1,0 +1,48 @@
+# Generated test report
+/inte/admin-test-results.log
+
+# Dependencies and generated output
+/node_modules/
+/dist/
+/build/
+/coverage/
+/.nyc_output/
+*.tsbuildinfo
+
+# Patch backups and rejected hunks, including prod/src
+*.orig
+*.rej
+*.bak
+
+# Private branding and local configuration
+/private/
+**/branding/
+.env
+.env.*
+!.env.example
+/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local operational artifacts
+*.log
+*.log.*
+/logs/
+/backups/
+/tmp/
+/temp/
+*.pid
+*.sock
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+
+# Editor and OS files
+/.vscode/
+/.idea/
+.DS_Store
+Thumbs.db

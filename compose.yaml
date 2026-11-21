@@ -1,0 +1,133 @@
+# Guest Portal - standalone deployment
+#
+#   cp .env.example .env        # then edit .env
+#   docker compose up -d --build                    # database + guest portal
+#   docker compose --profile admin up -d --build    # + optional admin UI
+#
+# Put a TLS-terminating reverse proxy in front of the published ports.
+# See README.md for details.
+
+name: guest-portal
+
+services:
+  db:
+    container_name: guest-portal-db
+    image: postgres:17-alpine
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - backend
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD in .env}
+      POSTGRES_DB: postgres
+      GUEST_PORTAL_DB_PASSWORD: ${GUEST_PORTAL_DB_PASSWORD:?set GUEST_PORTAL_DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - ./app/init_guest_portal.sql:/guest-portal/init_guest_portal.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d guest_portal"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  guest-portal:
+    container_name: guest-portal
+    image: ${GUEST_PORTAL_IMAGE:-guest-portal:local}
+    build:
+      context: ./app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - backend
+      - frontend
+    ports:
+      - "${GUEST_PORTAL_HTTP_BIND:-127.0.0.1}:${GUEST_PORTAL_HTTP_PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: guest_portal
+      POSTGRES_USER: guest_portal_admin
+      POSTGRES_PASSWORD: ${GUEST_PORTAL_DB_PASSWORD}
+      PORT: "3000"
+    # Optional: own branding (custom.css, logo.png|svg|webp, favicon.png|svg|ico) and
+    # the CA certificate of the MikroTik router (set MIKROTIK_CA_FILE accordingly)
+    # volumes:
+    #   - ./branding/app:/run/branding/app:ro
+    #   - ./certs/router-ca.crt:/run/certs/router-ca.crt:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  admin:
+    container_name: guest-portal-admin
+    image: ${GUEST_PORTAL_ADMIN_IMAGE:-guest-portal-admin:local}
+    build:
+      context: ./admin
+    profiles: ["admin"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - backend
+      - frontend
+    ports:
+      # The admin UI has no login of its own: keep it on localhost and put an
+      # authenticating reverse proxy in front (see README, "Admin authentication").
+      - "127.0.0.1:${GUEST_PORTAL_ADMIN_HTTP_PORT:-3001}:3000"
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: guest_portal
+      POSTGRES_USER: guest_portal_admin
+      POSTGRES_PASSWORD: ${GUEST_PORTAL_DB_PASSWORD}
+      PORT: "3000"
+    # volumes:
+    #   - ./branding/admin:/run/branding/admin:ro
+    #   - ./certs/router-ca.crt:/run/certs/router-ca.crt:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  backend:
+    internal: true    # database is not reachable from outside and has no internet access
+  frontend:           # portal/admin: published port + outbound SMTP and MikroTik API
+    ipam:
+      config:
+        # Fixed subnet so the address of a reverse proxy on the host is predictable:
+        # connections via the published ports arrive from the gateway 172.31.250.1
+        - subnet: ${GUEST_PORTAL_FRONTEND_SUBNET:-172.31.250.0/24}
+
+volumes:
+  db-data:

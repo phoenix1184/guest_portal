@@ -1,0 +1,70 @@
+# Private branding must never enter the build context
+private/
+**/branding/
+
+# Patch backups and rejected hunks
+**/*.orig
+**/*.rej
+
+# Dependencies and build artifacts
+node_modules/
+**/node_modules/
+dist/
+build/
+coverage/
+.nyc_output/
+*.tsbuildinfo
+
+# Git and local editor / OS artifacts
+.git/
+.gitignore
+.gitattributes
+.github/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Runtime, test and operational artifacts
+*.log
+*.log.*
+*.gz
+logs/
+backups/
+tmp/
+temp/
+*.pid
+*.sock
+
+# Secrets and local environment configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+secrets/
+
+# Local databases, dumps and state
+*.sql.gz
+*.dump
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+
+# Development-only project files
+Dockerfile*
+docker-compose*
+compose*.yml
+compose*.yaml
+README*
+*.md
+
+# Package manager diagnostics
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*

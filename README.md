@@ -1,0 +1,284 @@
+# Guest Portal
+
+A self-hosted guest Wi-Fi portal for **MikroTik RouterOS Hotspot**. Guests verify themselves
+(e-mail one-time code, QR code pairing or optionally SMS) and the portal grants them time-limited
+access on the router via the RouterOS REST API.
+
+It ships as two Docker images:
+
+| Image | Purpose | Required |
+|---|---|---|
+| `guest-portal` | Guest-facing portal: registration, verification, activation on the router, background workers (expiry, cleanup) | yes |
+| `guest-portal-admin` | Admin UI: issue QR codes, view and revoke guests, router import and reconciliation | optional |
+
+Both images are minimal: Alpine + the Node.js 24 runtime + a single bundled JavaScript file per
+entry point. No `node_modules`, no npm, non-root user, read-only root filesystem friendly.
+
+## How it works
+
+### Guest flows
+
+1. A device joins the guest WLAN. The MikroTik Hotspot redirects it to the portal and passes the
+   device's MAC address (`?mac=…`).
+2. The guest picks one of the verification methods:
+   - **E-mail:** address (optional name, optional request for 30 days) → a 6-character code and a
+     confirmation link arrive by mail → enter the code or open the link.
+   - **SMS** (optional, `SMS_ENABLED=true`): mobile number from an allowed country
+     (`SMS_ALLOWED_COUNTRIES`) → a **6-digit code** arrives by SMS → enter it. The code stands
+     alone on its own line, the last line `@<portal domain> #<code>` lets iOS and Android offer it
+     for AutoFill. Reopening the portal on the same device goes straight to the code entry
+     (recognised by its MAC address) instead of sending a new SMS.
+   - **QR code:** the host issues a QR code in the admin UI. The guest scans it with a second
+     device (for example a phone on mobile data), requests a pairing code there and enters that
+     code on the device in the guest WLAN. Opening the QR link alone reserves nothing.
+3. Before activating, the portal checks the device on the router: the client IP and the MAC
+   address must belong to the same entry of the hotspot host table and lie in
+   `GUEST_NETWORK_CIDR`. It then creates a hotspot user on the router and logs the device in.
+4. Access lasts 24 hours (day guest) or 30 days (holiday guest). Self-service guests can request
+   30 days; an administrator approves or rejects the request (see below).
+
+### Admin UI
+
+- **Day guest / Holiday guest:** issue a fresh QR code (optionally with the guest's name) and follow
+  its state live.
+- **History:** every registration and QR code, with search and filters (status, method, access
+  type). The detail view shows registration, devices, router state and, for SMS, the code request.
+- **Admin functions** per guest: change the name, extend the access, approve or reject a 30-day
+  request, reactivate an expired guest, revoke all devices (and lift a manual revocation), delete
+  the guest's data.
+- **Router & database** (only with the superadmin password, `GUESTPORTAL_GODMODE_PASSWORD[_FILE]`):
+  compare router and database, import router accounts, clean up orphaned entries in batches.
+- **Approval page** `/holiday/<id>`: compact page for the link in the Gotify notification.
+
+The admin UI only queues router changes (extension, revocation, …); background workers of the
+portal carry them out and verify the result on the router. The database wakes them at once
+(`NOTIFY guest_portal_work` from triggers on the queue tables); without notifications they check
+every 30 s, and every 5 s while there is work. The portal also expires access and
+removes old codes and sessions on its own.
+
+### Security model
+
+- **Devices:** activation needs a code or pairing code *and* the router confirming the device's
+  IP/MAC pair in the guest network. Rate limits and budgets per address, phone number, device and
+  in total protect against guessing and message flooding. Codes are stored only as HMAC.
+- **SMS:** sent once per request; an unclear provider answer is never retried automatically.
+  Provider-neutral: built-in CM.com adapter, a generic webhook for any provider, or your own
+  adapter ([app/docs/SMS_PROVIDERS.md](app/docs/SMS_PROVIDERS.md)).
+- **Browser:** no inline scripts. Both services send a Content Security Policy with
+  `default-src 'none'`, `script-src 'self'` and `frame-ancestors 'none'`; pages and API
+  answers are sent with `no-store`.
+- **Admin:** no login of its own; it only accepts requests from the authenticating reverse proxy
+  and only same-origin JSON for changes (see [Admin authentication](#admin-authentication)).
+- **Database:** the application role has no elevated rights and no access to other databases;
+  the services refuse to start otherwise.
+- **Images:** no shell, no package manager, non-root, read-only root filesystem
+  ([app/docs/BUILDING.md](app/docs/BUILDING.md)).
+
+## Requirements
+
+- Docker with Compose v2
+- A MikroTik router with **RouterOS 7** (REST API enabled) and a configured Hotspot
+- An SMTP account for sending verification codes
+- A reverse proxy that terminates TLS (e.g. Traefik, Caddy, nginx)
+- PostgreSQL 17 (included in `compose.yaml`)
+
+## Quick start
+
+```sh
+git clone <this repository> guest-portal && cd guest-portal
+cp .env.example .env
+# edit .env: URLs, SMTP, MikroTik, passwords
+# generate the encryption key:
+openssl rand -hex 32        # -> HOTSPOT_CREDENTIAL_ENCRYPTION_KEY
+
+docker compose up -d --build                  # database + guest portal
+docker compose --profile admin up -d --build  # + admin UI (optional)
+```
+
+The portal listens on `127.0.0.1:3000`, the admin UI on `127.0.0.1:3001`. Point your reverse proxy
+at these ports. Check `docker compose ps`: all services should become `healthy`.
+
+## Configuration
+
+All settings are environment variables and documented in [`.env.example`](.env.example).
+Every secret can also be passed as a file: set `<NAME>_FILE=/path/to/file` instead of `<NAME>`.
+
+Required groups:
+
+- **Portal:** `PUBLIC_BASE_URL`, `VERIFY_PUBLIC_BASE_URL`, `GUEST_WIFI_SSID`, `GUEST_NETWORK_CIDR`,
+  `HOTSPOT_CREDENTIAL_ENCRYPTION_KEY`
+- **E-mail:** `SMTP_*`
+- **Router:** `MIKROTIK_BASE_URL`, `MIKROTIK_USERNAME`, `MIKROTIK_PASSWORD`
+- **Database:** handled by `compose.yaml` (see below)
+
+Optional: SMS verification with a provider of your choice (`SMS_*`: built-in CM.com adapter, a generic
+webhook for any other provider, or your own adapter, see [app/docs/SMS_PROVIDERS.md](app/docs/SMS_PROVIDERS.md)),
+push notifications via Gotify (`GOTIFY_*`),
+limits and lifetimes of codes and access.
+
+### Reverse proxy and client IPs
+
+The portal needs the real client IP of a guest to find the device on the router. Behind a reverse
+proxy set `APP_TRUST_PROXY=true` and list the proxy address in `APP_TRUSTED_PROXY_CIDRS`.
+With the default compose network, a proxy running on the host connects from `172.31.250.1`.
+
+### Admin authentication
+
+The admin UI has **no login of its own**. It is designed to run behind an authenticating reverse
+proxy (for example Authentik, Authelia or oauth2-proxy):
+
+- `ADMIN_AUTH_MODE=trusted-proxy` (default): requests are only accepted from
+  `ADMIN_TRUSTED_PROXY_CIDRS` and must carry the user name in `ADMIN_AUTH_USER_HEADER`.
+- `ADMIN_AUTH_MODE=none`: no authentication at all. **Local development only.**
+
+`ADMIN_PUBLIC_ORIGIN` must be the HTTPS origin under which the admin UI is reached.
+Keep the admin port bound to localhost (as in `compose.yaml`).
+
+### Branding
+
+Both images ship a neutral look. Mount a branding directory to customise it:
+
+| File | Portal: `/run/branding/app/` | Admin: `/run/branding/admin/` |
+|---|---|---|
+| `custom.css` | replaces the neutral stylesheet | replaces the neutral stylesheet |
+| `logo.svg` / `logo.png` / `logo.webp` | shown in the page header (`.brand-logo`) | shown in the page header (`.brand-logo`) |
+| `favicon.svg` / `favicon.png` / `favicon.ico` | browser icon | browser icon |
+
+Logo and favicon are only inserted into the pages when the file exists (max. 1 MB each) and are
+served under `/branding/logo` and `/branding/favicon`. Only these fixed names are read from the
+directory. See the commented `volumes` in [`compose.yaml`](compose.yaml).
+
+### 30-day access (holiday guests)
+
+Self-service guests (e-mail, SMS) can **request** 30 days, but always start with 24 hours.
+The request is shown in the admin UI (history entry, chip "30 days requested"); under
+*Admin functions → Access* an administrator approves or rejects it:
+
+- approval extends the access to **30 days from the start of access** and switches the router
+  accounts to the profile `holiday` (verified by the same worker as ordinary extensions);
+- if the 24 hours expired in the meantime, approval reactivates the previous devices
+  (possible up to 7 days after the request);
+- rejection keeps the 24 hours. The guest is not notified either way.
+
+With `GUEST_ADMIN_PUBLIC_URL` set, the Gotify notification of such a registration links to a
+compact approval page (`/holiday/<id>`): guest summary, new end and the buttons "approve" and
+"reject". Opening the link decides nothing; the page uses the same protected API as the admin UI. QR codes issued by an administrator as holiday guest need no approval.
+
+Database change: [`app/migrations/20261122-holiday-approval.sql`](app/migrations/20261122-holiday-approval.sql)
+(already contained in `app/init_guest_portal.sql` for new installations).
+
+### Languages
+
+The portal and the admin interface ship in **English (`en`)** and **German (`de`)**.
+
+- Portal and admin get the language of the browser (`Accept-Language`). The language switcher in
+  the page header overrides it and is remembered in the cookie `gp_lang` (also via `?lang=en`).
+- Verification e-mails use the language of the guest, the verification link keeps it.
+- `DEFAULT_LANGUAGE` (`en` | `de`) is only the fallback when the browser asks for none of the
+  supported languages. Without it the language of `DEFAULT_LOCALE` is used, otherwise German.
+  Operator notifications (Gotify) always use this default language.
+- `DEFAULT_LOCALE` formats dates for its own language (e.g. `de-CH`); other languages use the
+  locale of their catalog.
+
+Adding a language: see [`app/docs/TRANSLATIONS.md`](app/docs/TRANSLATIONS.md).
+
+## Database
+
+The application connects as role `guest_portal_admin` to database `guest_portal` and **refuses to
+start** if that role has elevated privileges (superuser, create db/role, replication, bypass RLS)
+or may connect to any other database. On first start, `compose.yaml` runs
+[`deploy/postgres/initdb/10-guest-portal.sh`](deploy/postgres/initdb/10-guest-portal.sh), which
+creates exactly this setup and loads the schema from [`app/init_guest_portal.sql`](app/init_guest_portal.sql).
+
+The role and database names are fixed because the schema (`guest_portal_admin`) depends on them.
+To use an existing PostgreSQL server, run the same steps as the init script there.
+
+Back up the `db-data` volume regularly, e.g. with `pg_dump` from the `db` container.
+
+**Updating an existing installation:** apply the migrations in `app/migrations/` that are newer than
+your installation, in file-name order, as role `guest_portal_admin` (new installations need none,
+`app/init_guest_portal.sql` already contains them):
+
+```sh
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U guest_portal_admin -d guest_portal   < app/migrations/20261129-neutral-display-labels.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U guest_portal_admin -d guest_portal \
+  < app/migrations/20261129-worker-wakeup-notify.sql
+```
+
+## Development
+
+```sh
+# build images
+docker build -t guest-portal:local app
+docker build -t guest-portal-admin:local admin
+```
+
+Layout:
+
+```
+app/            guest portal  (prod/src = production code, public/ = static assets)
+app/inte/       portal tests: unit/HTTP, database integration, browser end-to-end (e2e/)
+app/docs/       building, SMS providers, translations
+admin/          admin UI      (prod/src = production code, inte/ = tests)
+deploy/         database initialisation for compose.yaml
+```
+
+The production code is TypeScript (`tsc`) and bundled with esbuild into the runtime image.
+The runtime stage only runs environment checks; the full test suites live in the `test` stages.
+Details on building, testing and updating the images: [app/docs/BUILDING.md](app/docs/BUILDING.md).
+
+## Testing
+
+All tests run in Docker and never reach a production system. Nothing from the test folders is
+copied into a runtime image.
+
+| Suite | Command | What it covers |
+|---|---|---|
+| Portal unit/HTTP | `app/inte/test.sh` | logic, routes, security headers, frontend scripts (no database, no network) |
+| Portal database | `app/inte/test-db.sh` | registration, codes, budgets, workers against a test database |
+| Admin | `docker build --target test --build-context app_source=app admin` | admin logic, routes, UI scripts, drift checks against the portal |
+| Browser end-to-end | `app/inte/e2e/e2e.sh` | portal and admin clicked through in Chromium (desktop and mobile) |
+
+Unit and database tests need a local test configuration:
+
+```sh
+cp app/inte/guest-portal.test.env.example app/inte/guest-portal.test.env   # then edit
+```
+
+The database suite needs a PostgreSQL test database as described in that file.
+
+### Browser end-to-end tests
+
+`app/inte/e2e/e2e.sh` builds both images from the current sources and starts an isolated test
+stack in an internal Docker network (no internet): a throw-away database with fictitious guests,
+a MikroTik REST double, an SMTP sink, an SMS webhook, Gotify and a TLS proxy that plays the
+authenticating reverse proxy. Playwright then clicks through, among others:
+
+- **Portal:** e-mail registration with the code from the mail, wrong code refused, SMS
+  registration (code format, AutoFill line, numeric keyboard), reopening goes straight to the code
+  entry, provider rejection, QR pairing with a second device (the QR code is read from the admin
+  page like a camera would), activation on the router.
+- **Admin:** dashboard, tabs, language switch, access control, QR codes, history and details,
+  rename, extend, 30-day approval and rejection, revocation including removal on the router by the
+  portal worker, superadmin router tab.
+
+Every test fails on a browser console error, an uncaught exception or a CSP violation.
+
+```sh
+app/inte/e2e/e2e.sh                     # everything (about 2 minutes)
+app/inte/e2e/e2e.sh --project=desktop   # extra arguments go to "playwright test"
+app/inte/e2e/e2e.sh -g "SMS"            # only tests whose title matches
+```
+
+Needs Docker with Compose v2 and `openssl`; the first run downloads the Playwright runner
+(about 1 GB). The report, and screenshots and traces of failed tests, end up in
+`app/inte/e2e/results/`. How the stack works and how to add tests:
+[app/inte/e2e/README.md](app/inte/e2e/README.md).
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for how to report vulnerabilities.
+
+## License
+
+[MIT](LICENSE)

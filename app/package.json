@@ -1,0 +1,33 @@
+{
+  "name": "guest-portal",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "node --max-old-space-size=384 node_modules/typescript/bin/tsc -p tsconfig.json",
+    "test": "(find dist/inte/src/lib -name '*.test.js' -print0; printf '%s\\0' dist/inte/src/integration-tests/inte-src-integration-tests-qr-pair-http.integration.test.js) | xargs -0 -r node --test --test-reporter=spec",
+    "test:db": "node dist/inte/src/scripts/inte-src-scripts-run-db-tests.js",
+    "start": "node dist/prod/src/prod-src-server.js",
+    "create:test-day-qr": "node dist/inte/src/scripts/inte-src-scripts-create-test-day-qr.js"
+  },
+  "dependencies": {
+    "@fastify/helmet": "^13.0.0",
+    "@fastify/rate-limit": "^10.2.2",
+    "@fastify/static": "10.1.11",
+    "fastify": "5.12.8",
+    "libphonenumber-js": "^1.13.14",
+    "nodemailer": "10.5.0",
+    "pg": "^8.16.3"
+  },
+  "overrides": {
+    "fast-uri@^3.0.0": "3.1.9",
+    "fast-uri@^4.0.0": "4.2.3",
+    "minimatch@^11.0.0": "11.0.12"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "@types/pg": "^8.15.5",
+    "esbuild": "0.28.2",
+    "typescript": "^5.9.2"
+  }
+}

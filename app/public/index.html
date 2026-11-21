@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f5f5">
+  <meta http-equiv="cache-control" content="no-store">
+  <meta http-equiv="pragma" content="no-cache">
+  <meta http-equiv="expires" content="0">
+  <title>{{t:page.guest_wi_fi}}</title>
+  <!-- branding:favicon -->
+  <link rel="stylesheet" href="/portal.css?v=1">
+</head>
+<body>
+  <main class="portal-shell">
+    <section class="portal-card" aria-live="polite">
+      <header class="portal-header">
+        <!-- i18n:language-switch -->
+        <!-- branding:logo -->
+        <p class="portal-eyebrow">{{t:page.guest_wi_fi}}</p>
+
+        <h1>{{t:page.welcome}}</h1>
+
+        <p class="portal-intro">
+          {{t:page.connect_easily_securely_guest_wi}}
+        </p>
+
+        <p id="status-pill" class="status-pill">
+          Bereit
+        </p>
+      </header>
+
+      <div class="progress-track" aria-hidden="true">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+
+      <p id="step-label" class="step-label">
+        {{t:page.step_1_3}}
+      </p>
+
+      <section id="step-1">
+        <h2>Registrierung</h2>
+
+        <p class="section-intro">
+          {{t:page.choose_how_you_want_activate}}
+        </p>
+
+        <div
+          class="registration-tabs"
+          role="tablist"
+          aria-label="Registrierungsart"
+        >
+          <button
+            id="tab-email"
+            class="registration-tab"
+            role="tab"
+            type="button"
+            aria-selected="true"
+            aria-controls="panel-email"
+          >
+            {{t:page.e_mail}}
+          </button>
+
+          <button
+            id="tab-qr"
+            class="registration-tab"
+            role="tab"
+            type="button"
+            aria-selected="false"
+            aria-controls="panel-qr"
+            tabindex="-1"
+          >
+            {{t:page.qr_code}}
+          </button>
+
+          <button
+            id="tab-sms"
+            class="registration-tab"
+            role="tab"
+            type="button"
+            aria-selected="false"
+            aria-controls="panel-sms"
+            tabindex="-1"
+          >
+            {{t:page.sms}}
+          </button>
+        </div>
+
+        <section
+          id="panel-email"
+          class="registration-panel"
+          role="tabpanel"
+          aria-labelledby="tab-email"
+        >
+          <h3>{{t:page.confirm_e_mail}}</h3>
+
+          <p class="section-intro">
+            {{t:page.enter_e_mail_address_you}}
+          </p>
+
+          <form id="registration-form">
+            <label for="email">
+              {{t:page.e_mail_address}}
+              <span class="required-label">Erforderlich</span>
+            </label>
+
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              inputmode="email"
+              maxlength="254"
+              placeholder="name@beispiel.ch"
+              required
+            >
+
+            <label for="fullName">
+              {{t:page.name}}
+              <span class="optional-label">Optional</span>
+            </label>
+
+            <input
+              id="fullName"
+              name="fullName"
+              type="text"
+              autocomplete="name"
+              maxlength="120"
+              placeholder="{{t:page.first_last_name}}"
+            >
+
+            <label for="accessType">
+              {{t:page.access_type}}
+            </label>
+
+            <select id="accessType" name="accessType">
+              <option value="standard" selected>
+                {{t:page.standard_guest_24_hours}}
+              </option>
+
+              <option value="holiday">
+                {{t:page.holiday_guest_30_days}}
+              </option>
+            </select>
+
+            <p class="form-hint">
+              {{t:page.standard_guest_intended_normal_use}}
+            </p>
+
+            <button type="submit">
+              {{t:page.send_confirmation_e_mail}}
+            </button>
+          </form>
+
+          <button
+            id="resume-otp-button"
+            class="secondary-button"
+            type="button"
+          >
+            {{t:page.enter_confirmation_code_you_already}}
+          </button>
+        </section>
+
+        <section
+          id="panel-qr"
+          class="registration-panel"
+          role="tabpanel"
+          aria-labelledby="tab-qr"
+          hidden
+        >
+          <h3>{{t:page.use_qr_code}}</h3>
+
+          <p class="section-intro">
+            {{t:page.enter_code_you_received_after}}
+          </p>
+
+          <form id="qr-pairing-form">
+            <label for="qrPairingCode">
+              {{t:page.code_from_qr_step}}
+            </label>
+
+            <input
+              id="qrPairingCode"
+              name="qrPairingCode"
+              type="text"
+              inputmode="text"
+              autocomplete="one-time-code"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="6"
+              pattern="[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4,6}"
+              placeholder="NEX7K2"
+              required
+            >
+
+            <button type="submit">
+              Internetzugang aktivieren
+            </button>
+          </form>
+
+          <p id="qr-pairing-hint" class="form-hint">
+            {{t:page.code_only_works_on_device}}
+            <span id="guest-wifi-ssid-qr"></span> {{t:page.text}}
+          </p>
+        </section>
+
+        <section
+          id="panel-sms"
+          class="registration-panel"
+          role="tabpanel"
+          aria-labelledby="tab-sms"
+          hidden
+        >
+          <div id="sms-availability" class="availability-badge" role="status">Deaktiviert</div>
+
+          <h3>{{t:page.confirm_by_sms}}</h3>
+
+          <form id="sms-registration-form">
+            <label for="smsPhone">
+              {{t:page.phone_number}}
+              <span class="required-label">Erforderlich</span>
+            </label>
+
+            <input
+              id="smsPhone"
+              name="smsPhone"
+              type="tel"
+              autocomplete="tel"
+              inputmode="tel"
+              maxlength="40"
+              placeholder="+41 79 123 45 67"
+              disabled
+            >
+
+            <label for="smsFullName">
+              {{t:page.name}}
+              <span class="optional-label">Optional</span>
+            </label>
+
+            <input
+              id="smsFullName"
+              name="smsFullName"
+              type="text"
+              autocomplete="name"
+              maxlength="120"
+              placeholder="{{t:page.first_last_name}}"
+              disabled
+            >
+
+            <label for="smsAccessType">
+              {{t:page.access_type}}
+            </label>
+
+            <select id="smsAccessType" name="smsAccessType" disabled>
+              <option value="standard" selected>
+                {{t:page.standard_guest_24_hours}}
+              </option>
+
+              <option value="holiday">
+                {{t:page.holiday_guest_30_days}}
+              </option>
+            </select>
+
+            <button type="submit" disabled>
+              {{t:page.request_sms_code}}
+            </button>
+          </form>
+
+          <button
+            id="sms-resume-button"
+            class="secondary-button"
+            type="button"
+            disabled
+          >
+            {{t:page.enter_sms_code_you_already}}
+          </button>
+          <p id="sms-resume-hint" class="status-pill" data-status="error" role="alert" hidden></p>
+        </section>
+      </section>
+
+      <section
+        id="sms-verification-panel"
+        aria-labelledby="sms-otp-heading"
+        hidden
+      >
+        <h2 id="sms-otp-heading">{{t:page.confirm_sms_code}}</h2>
+
+        <p id="sms-destination-message" class="form-hint" hidden></p>
+
+        <form id="sms-otp-form">
+          <label for="smsOtpCode">
+            {{t:page.sms_confirmation_code}}
+            <span class="required-label">Erforderlich</span>
+          </label>
+
+          <input
+            id="smsOtpCode"
+            name="smsOtpCode"
+            type="text"
+            inputmode="numeric"
+            autocapitalize="off"
+            maxlength="6"
+            pattern="[0-9]{4,6}"
+            autocomplete="one-time-code"
+            spellcheck="false"
+            placeholder="{{t:page.code_from_sms}}"
+            required
+            disabled
+          >
+
+          <button id="sms-otp-submit" type="submit" disabled>
+            {{t:page.confirm_sms_code}}
+          </button>
+        </form>
+
+        <button
+          id="sms-resend-button"
+          class="secondary-button"
+          type="button"
+          disabled
+        >
+          {{t:page.request_new_sms_code}}
+        </button>
+
+        <button
+          id="sms-edit-phone-button"
+          class="secondary-button"
+          type="button"
+          disabled
+        >
+          {{t:page.correct_phone_number}}
+        </button>
+      </section>
+
+      <section id="step-2" hidden>
+        <h2 id="otp-heading">{{t:page.confirm_e_mail}}</h2>
+
+        <p id="otp-intro" class="section-intro">
+          {{t:page.open_e_mail_preferably_use}}
+        </p>
+
+        <p id="otp-email-message" class="form-hint">
+          {{t:page.confirmation_e_mail_was_sent}}
+        </p>
+
+        <form id="otp-form">
+          <label for="otpCode">
+            {{t:page.confirmation_code}}
+          </label>
+
+          <input
+            id="otpCode"
+            name="otpCode"
+            type="text"
+            inputmode="text"
+            autocapitalize="characters"
+            spellcheck="false"
+            autocomplete="one-time-code"
+            pattern="[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4,6}"
+            maxlength="6"
+            placeholder="NEX7K2"
+            required
+          >
+
+          <button type="submit">
+            {{t:page.confirm_code}}
+          </button>
+        </form>
+
+        <button
+          id="back-button"
+          class="secondary-button"
+          type="button"
+        >
+          {{t:page.correct_e_mail}}
+        </button>
+      </section>
+
+      <section id="step-3" hidden>
+        <div class="success-icon" aria-hidden="true">✓</div>
+
+        <h2>{{t:page.wi_fi_access_active}}</h2>
+
+        <p id="success-message" class="section-intro">
+          {{t:page.wi_fi_access_has_been}}
+        </p>
+
+        <button
+          id="check-connection-button"
+          type="button"
+        >
+          {{t:page.check_internet_connection}}
+        </button>
+
+        <p id="connection-help" class="form-hint">
+          {{t:page.if_there_no_connection_yet}}
+          <span id="guest-wifi-ssid-help"></span> {{t:page.tap_check_internet_connection_on}}
+        </p>
+
+        <button
+          id="restart-button"
+          class="secondary-button"
+          type="button"
+        >
+          Neue Registrierung starten
+        </button>
+      </section>
+
+      <footer class="portal-footer">
+        {{t:page.if_you_have_problems_connect}}
+        <strong id="guest-wifi-ssid-footer"></strong> {{t:page.open_guest_portal}}
+      </footer>
+    </section>
+  </main>
+
+  <script src="/portal-runtime-config.js?v=5" defer></script>
+  <script src="/app.js?v=52" defer></script>
+</body>
+</html>
