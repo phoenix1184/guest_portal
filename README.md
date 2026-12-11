@@ -134,6 +134,12 @@ QR scan pages (`/qr/<token>`) answer `503` while QR is off, and the SMS routes a
 while SMS is off. The admin UI is not affected by `QR_ENABLED`; it can still issue QR codes (they
 simply cannot be redeemed until QR is switched on again).
 
+### HTTP API
+
+All public portal endpoints (e-mail, SMS and QR registration, device state, health, captive portal API) and the
+read-only admin API for AI/MCP clients (`ADMIN_READ_TOKEN_FILE`, off by default) are documented in
+[app/docs/API.md](app/docs/API.md).
+
 ### Reverse proxy and client IPs
 
 The portal needs the real client IP of a guest to find the device on the router. Behind a reverse

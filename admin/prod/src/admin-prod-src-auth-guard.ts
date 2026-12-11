@@ -52,6 +52,8 @@ export function registerAdminAuthGuard(app: FastifyInstance): void {
   app.addHook("onRequest", async (request, reply) => {
     const pathname = request.raw.url?.split("?", 1)[0];
     if (request.method === "GET" && pathname === "/healthz") return;
+    // Read API (admin-prod-src-read-api.ts) authenticates itself with its own bearer token.
+    if (request.method === "GET" && pathname?.startsWith("/api/read/")) return;
     if (mode === "none") return;
     let peer = request.raw.socket.remoteAddress ?? "";
     if (peer.startsWith("::ffff:") && isIP(peer.slice(7)) === 4) peer = peer.slice(7);

@@ -9,6 +9,7 @@ import { registerAccessReactivationRoutes } from "./admin-prod-src-access-reacti
 import { registerAccessExtensionRoutes } from "./admin-prod-src-access-extension.js";
 import { holidayApprovalBrowserScript, holidayApprovalPageBody, registerHolidayApprovalRoutes } from "./admin-prod-src-holiday-approval.js";
 import { dashboardBrowserScript, dashboardHtml } from "./admin-prod-src-views.js";
+import { readApiToken, registerReadApi } from "./admin-prod-src-read-api.js";
 import { registerGuestRoutes } from "./admin-prod-src-guest-routes.js";
 import { registerAdminAuthGuard } from "./admin-prod-src-auth-guard.js";
 import { registerGodmodeRoutes } from "./admin-prod-src-godmode-routes.js";
@@ -301,6 +302,7 @@ app.get("/admin.js", async (request, reply) => sendBrowserScript(request, reply,
 )));
 
 registerGuestRoutes(app);
+registerReadApi(app, pool, readApiToken());
 
 app.setErrorHandler((error, request, reply) => {
   if (
