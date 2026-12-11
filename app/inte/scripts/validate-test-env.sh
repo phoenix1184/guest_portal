@@ -6,7 +6,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 LOADER="$SCRIPT_DIR/load-test-env.sh"
 
 fail() {
-  printf 'Fehler: %s\n' "$1" >&2
+  printf 'Error: %s\n' "$1" >&2
   exit 1
 }
 
@@ -15,11 +15,11 @@ require_value() {
   value=$(eval "printf '%s' \"\${$name-}\"")
 
   if [ -z "$value" ]; then
-    fail "$name muss in der Test-Env-Datei gesetzt sein."
+    fail "$name must be set in the test env file."
   fi
 
   if [ "$value" = "replace-me" ]; then
-    fail "$name enthält noch den Platzhalter replace-me."
+    fail "$name still contains the placeholder replace-me."
   fi
 }
 
@@ -144,11 +144,11 @@ fi
 ENV_FILE=$1
 
 if [ ! -f "$LOADER" ]; then
-  fail "Env-Loader fehlt: $LOADER"
+  fail "Env loader missing: $LOADER"
 fi
 
 if [ ! -r "$LOADER" ]; then
-  fail "Env-Loader ist nicht lesbar: $LOADER"
+  fail "Env loader is not readable: $LOADER"
 fi
 
 . "$LOADER" "$ENV_FILE"
@@ -198,80 +198,80 @@ do
 done
 
 if [ "$POSTGRES_HOST" != "$TEST_EXPECTED_POSTGRES_HOST" ]; then
-  fail 'POSTGRES_HOST stimmt nicht mit TEST_EXPECTED_POSTGRES_HOST überein.'
+  fail 'POSTGRES_HOST does not match TEST_EXPECTED_POSTGRES_HOST.'
 fi
 
 if [ "$POSTGRES_DB" != "$TEST_EXPECTED_POSTGRES_DB" ]; then
-  fail 'POSTGRES_DB stimmt nicht mit TEST_EXPECTED_POSTGRES_DB überein.'
+  fail 'POSTGRES_DB does not match TEST_EXPECTED_POSTGRES_DB.'
 fi
 
 if [ "$POSTGRES_USER" != "$TEST_EXPECTED_POSTGRES_USER" ]; then
-  fail 'POSTGRES_USER stimmt nicht mit TEST_EXPECTED_POSTGRES_USER überein.'
+  fail 'POSTGRES_USER does not match TEST_EXPECTED_POSTGRES_USER.'
 fi
 
 if ! is_absolute_path "$GUEST_PORTAL_APP_DIR"; then
-  fail 'GUEST_PORTAL_APP_DIR muss ein absoluter Pfad sein.'
+  fail 'GUEST_PORTAL_APP_DIR must be an absolute path.'
 fi
 
 if [ ! -d "$GUEST_PORTAL_APP_DIR" ]; then
-  fail 'GUEST_PORTAL_APP_DIR existiert nicht oder ist kein Verzeichnis.'
+  fail 'GUEST_PORTAL_APP_DIR does not exist or is not a directory.'
 fi
 
 for app_file in Dockerfile package.json tsconfig.json; do
   if [ ! -f "$GUEST_PORTAL_APP_DIR/$app_file" ]; then
-    fail "GUEST_PORTAL_APP_DIR enthält nicht die erwartete Datei: $app_file"
+    fail "GUEST_PORTAL_APP_DIR does not contain the expected file: $app_file"
   fi
 done
 
 for source_dir in prod/src inte/src; do
   if [ ! -d "$GUEST_PORTAL_APP_DIR/$source_dir" ]; then
-    fail "GUEST_PORTAL_APP_DIR enthält kein $source_dir-Verzeichnis."
+    fail "GUEST_PORTAL_APP_DIR does not contain a $source_dir directory."
   fi
 done
 
 
 if ! is_safe_docker_name "$GUEST_PORTAL_TEST_IMAGE"; then
-  fail 'GUEST_PORTAL_TEST_IMAGE enthält unzulässige Zeichen.'
+  fail 'GUEST_PORTAL_TEST_IMAGE contains invalid characters.'
 fi
 
 if ! is_safe_docker_name "$GUEST_PORTAL_TEST_DOCKER_NETWORK"; then
-  fail 'GUEST_PORTAL_TEST_DOCKER_NETWORK enthält unzulässige Zeichen.'
+  fail 'GUEST_PORTAL_TEST_DOCKER_NETWORK contains invalid characters.'
 fi
 
 if ! is_safe_docker_name "$GUEST_PORTAL_TEST_POSTGRES_CONTAINER"; then
-  fail 'GUEST_PORTAL_TEST_POSTGRES_CONTAINER enthält unzulässige Zeichen.'
+  fail 'GUEST_PORTAL_TEST_POSTGRES_CONTAINER contains invalid characters.'
 fi
 
 if ! is_absolute_path "$GUEST_PORTAL_TEST_POSTGRES_PASSWORD_FILE"; then
-  fail 'GUEST_PORTAL_TEST_POSTGRES_PASSWORD_FILE muss ein absoluter Pfad sein.'
+  fail 'GUEST_PORTAL_TEST_POSTGRES_PASSWORD_FILE must be an absolute path.'
 fi
 
 if [ ! -f "$GUEST_PORTAL_TEST_POSTGRES_PASSWORD_FILE" ]; then
-  fail 'GUEST_PORTAL_TEST_POSTGRES_PASSWORD_FILE ist keine reguläre Datei.'
+  fail 'GUEST_PORTAL_TEST_POSTGRES_PASSWORD_FILE is not a regular file.'
 fi
 
 if [ ! -r "$GUEST_PORTAL_TEST_POSTGRES_PASSWORD_FILE" ]; then
-  fail 'GUEST_PORTAL_TEST_POSTGRES_PASSWORD_FILE ist nicht lesbar.'
+  fail 'GUEST_PORTAL_TEST_POSTGRES_PASSWORD_FILE is not readable.'
 fi
 
 if [ ! -s "$GUEST_PORTAL_TEST_POSTGRES_PASSWORD_FILE" ]; then
-  fail 'GUEST_PORTAL_TEST_POSTGRES_PASSWORD_FILE darf nicht leer sein.'
+  fail 'GUEST_PORTAL_TEST_POSTGRES_PASSWORD_FILE must not be empty.'
 fi
 
 if ! is_absolute_path "$GUEST_PORTAL_TEST_POSTGRES_PASSWORD_MOUNT"; then
-  fail 'GUEST_PORTAL_TEST_POSTGRES_PASSWORD_MOUNT muss ein absoluter Containerpfad sein.'
+  fail 'GUEST_PORTAL_TEST_POSTGRES_PASSWORD_MOUNT must be an absolute container path.'
 fi
 
 if ! is_positive_integer "$POSTGRES_PORT" || [ "$POSTGRES_PORT" -gt 65535 ]; then
-  fail 'POSTGRES_PORT muss ein gültiger Port zwischen 1 und 65535 sein.'
+  fail 'POSTGRES_PORT must be a valid port between 1 and 65535.'
 fi
 
 if ! is_positive_integer "$PORT" || [ "$PORT" -gt 65535 ]; then
-  fail 'PORT muss ein gültiger Port zwischen 1 und 65535 sein.'
+  fail 'PORT must be a valid port between 1 and 65535.'
 fi
 
 if ! is_non_negative_integer "$MAX_DEVICES_PER_ACCESS"; then
-  fail 'MAX_DEVICES_PER_ACCESS muss eine nichtnegative Ganzzahl sein.'
+  fail 'MAX_DEVICES_PER_ACCESS must be a non-negative integer.'
 fi
 
 for name in \
@@ -283,69 +283,69 @@ for name in \
 do
   value=$(eval "printf '%s' \"\${$name-}\"")
   if ! is_positive_integer "$value"; then
-    fail "$name muss eine positive Ganzzahl sein."
+    fail "$name must be a positive integer."
   fi
 done
 
 if ! is_non_negative_integer "$QR_PAIRING_MAX_ATTEMPTS"; then
-  fail 'QR_PAIRING_MAX_ATTEMPTS muss eine nichtnegative Ganzzahl sein.'
+  fail 'QR_PAIRING_MAX_ATTEMPTS must be a non-negative integer.'
 fi
 
 if [ "$QR_PAIRING_TTL_MINUTES" -gt "$QR_TOKEN_TTL_MINUTES" ]; then
-  fail 'QR_PAIRING_TTL_MINUTES darf QR_TOKEN_TTL_MINUTES nicht überschreiten.'
+  fail 'QR_PAIRING_TTL_MINUTES must not exceed QR_TOKEN_TTL_MINUTES.'
 fi
 
 case "$LOG_LEVEL" in
   debug|info|warn|error)
     ;;
   *)
-    fail 'LOG_LEVEL muss debug, info, warn oder error sein.'
+    fail 'LOG_LEVEL must be debug, info, warn or error.'
     ;;
 esac
 
 if ! is_boolean "$SMTP_SECURE"; then
-  fail 'SMTP_SECURE muss ein gültiger boolescher Wert sein.'
+  fail 'SMTP_SECURE must be a valid boolean value.'
 fi
 
 if ! is_boolean "$MIKROTIK_VERIFY_TLS"; then
-  fail 'MIKROTIK_VERIFY_TLS muss ein gültiger boolescher Wert sein.'
+  fail 'MIKROTIK_VERIFY_TLS must be a valid boolean value.'
 fi
 
 if ! is_http_url "$PUBLIC_BASE_URL"; then
-  fail 'PUBLIC_BASE_URL muss mit http:// oder https:// beginnen.'
+  fail 'PUBLIC_BASE_URL must start with http:// or https://.'
 fi
 
 if ! is_http_url "$VERIFY_PUBLIC_BASE_URL"; then
-  fail 'VERIFY_PUBLIC_BASE_URL muss mit http:// oder https:// beginnen.'
+  fail 'VERIFY_PUBLIC_BASE_URL must start with http:// or https://.'
 fi
 
 if ! is_http_url "$MIKROTIK_BASE_URL"; then
-  fail 'MIKROTIK_BASE_URL muss mit http:// oder https:// beginnen.'
+  fail 'MIKROTIK_BASE_URL must start with http:// or https://.'
 fi
 
 if ! is_ipv4_cidr "$GUEST_NETWORK_CIDR"; then
-  fail 'GUEST_NETWORK_CIDR muss eine gültige IPv4-CIDR-Notation enthalten.'
+  fail 'GUEST_NETWORK_CIDR must be a valid IPv4 CIDR.'
 fi
 
 case "$HOTSPOT_CREDENTIAL_ENCRYPTION_KEY" in
   *[!0-9A-Fa-f]*)
-    fail 'HOTSPOT_CREDENTIAL_ENCRYPTION_KEY darf nur Hex-Zeichen enthalten.'
+    fail 'HOTSPOT_CREDENTIAL_ENCRYPTION_KEY may contain hex characters only.'
     ;;
 esac
 
 if [ "${#HOTSPOT_CREDENTIAL_ENCRYPTION_KEY}" -ne 64 ]; then
-  fail 'HOTSPOT_CREDENTIAL_ENCRYPTION_KEY muss exakt 64 Hex-Zeichen enthalten.'
+  fail 'HOTSPOT_CREDENTIAL_ENCRYPTION_KEY must contain exactly 64 hex characters.'
 fi
 
 if [ -n "${APP_ENV+x}" ]; then
-  fail 'APP_ENV darf nach dem Laden der Test-Env nicht gesetzt sein.'
+  fail 'APP_ENV must not be set after loading the test env.'
 fi
 
 if [ -n "${POSTGRES_PASSWORD+x}" ]; then
-  fail 'POSTGRES_PASSWORD darf nach dem Laden der Test-Env nicht gesetzt sein.'
+  fail 'POSTGRES_PASSWORD must not be set after loading the test env.'
 fi
 
 printf '%s\n' \
-  'OK: Test-Env-Konfiguration ist vollständig und strukturell gültig.' \
-  'OK: Keine Docker-Container gestartet.' \
-  'OK: Keine Datenbankverbindung geöffnet.'
+  'OK: test env configuration is complete and structurally valid.' \
+  'OK: no Docker containers started.' \
+  'OK: no database connection opened.'

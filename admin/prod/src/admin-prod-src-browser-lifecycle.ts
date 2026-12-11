@@ -33,7 +33,7 @@ export function browserScriptLifecycle(): string {
         active: M("wi_fi_access_valid"),
         pending: M("confirmation_pending"),
         verified: M("confirmed_no_wi_fi_yet"),
-        failed: "Fehlgeschlagen",
+        failed: M("failed"),
         expired: M("expired"),
         revoked: M("revoked"),
         cancelled: M("revoked"),
@@ -54,7 +54,7 @@ export function browserScriptLifecycle(): string {
       );
 
       if (seconds <= 0) {
-        return "abgelaufen";
+        return M("expired_lower");
       }
 
       const minutes = Math.floor(seconds / 60);
@@ -362,7 +362,7 @@ export function browserScriptLifecycle(): string {
       const method = { email: "E-Mail", qr: "QR-Code", sms: "SMS" }[lifecycle.method] || M("unknown");
       const access = date(lifecycle.accessExpiresAt);
       const status = lifecycle.tokenStatus === "active" && access !== null && access <= now ? "expired" : lifecycle.tokenStatus;
-      const badge = { available: M("code_ready"), reserved: "Kopplung", pending: "Ausstehend", verified: M("confirmed"), consumed: M("redeemed") }[status] || statusLabel(status);
+      const badge = { available: M("code_ready"), reserved: M("pairing_title"), pending: M("pending_title"), verified: M("confirmed"), consumed: M("redeemed") }[status] || statusLabel(status);
       const qrDeadline = [date(lifecycle.tokenExpiresAt), date(lifecycle.reservationExpiresAt)].filter(value => value !== null);
       const confirmation = lifecycle.method === "qr"
         ? status === "reserved" ? date(lifecycle.pairingExpiresAt) ?? date(lifecycle.reservationExpiresAt) ?? date(lifecycle.tokenExpiresAt)
@@ -399,9 +399,9 @@ export function browserScriptLifecycle(): string {
       } else deadlineValue = M("deadline_not_available_yet");
       const contacts = [];
       if (text(lifecycle.email)) contacts.push(["E-Mail", text(lifecycle.email)]);
-      if (text(lifecycle.phone)) contacts.push(["Telefon", text(lifecycle.phone)]);
+      if (text(lifecycle.phone)) contacts.push([M("phone"), text(lifecycle.phone)]);
       if (text(lifecycle.claimedClientMac)) contacts.push([M("device_mac"), text(lifecycle.claimedClientMac)]);
-      if (!contacts.length) contacts.push(["Zuordnung", registrationId ? M("no_contact_details") : M("not_assigned_guest_yet")]);
+      if (!contacts.length) contacts.push([M("assignment"), registrationId ? M("no_contact_details") : M("not_assigned_guest_yet")]);
       const references = [];
       if (registrationId) references.push(M("reg") + registrationId);
       if (tokenId) references.push("QR #" + tokenId);

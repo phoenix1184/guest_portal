@@ -24,13 +24,13 @@ function createTestEnvironment(
   };
 }
 
-test("akzeptiert die unterstützten Anwendungsumgebungen", () => {
+test("accepts the supported application environments", () => {
   assert.equal(readAppEnv({ APP_ENV: "production" }), "production");
   assert.equal(readAppEnv({ APP_ENV: "debug" }), "debug");
   assert.equal(readAppEnv({ APP_ENV: "test" }), "test");
 });
 
-test("lehnt fehlende und nicht unterstützte Anwendungsumgebungen ab", () => {
+test("rejects missing and unsupported application environments", () => {
   for (const appEnv of [undefined, "", "development", "prod"]) {
     assert.throws(
       () => readAppEnv({ APP_ENV: appEnv }),
@@ -41,7 +41,7 @@ test("lehnt fehlende und nicht unterstützte Anwendungsumgebungen ab", () => {
   }
 });
 
-test("akzeptiert passende konfigurierte PostgreSQL-Testwerte", () => {
+test("accepts matching configured PostgreSQL test values", () => {
   const contract = assertTestModeContract(
     createTestEnvironment()
   );
@@ -54,7 +54,7 @@ test("akzeptiert passende konfigurierte PostgreSQL-Testwerte", () => {
   });
 });
 
-test("liefert die konfigurierte Testdatenbank-Konfiguration zurück", () => {
+test("returns the configured test database configuration", () => {
   assert.deepEqual(
     readTestDatabaseContract(createTestEnvironment()),
     {
@@ -66,7 +66,7 @@ test("liefert die konfigurierte Testdatenbank-Konfiguration zurück", () => {
   );
 });
 
-test("akzeptiert einen konfigurierbaren gültigen PostgreSQL-Port im Testmodus", () => {
+test("accepts a configurable valid PostgreSQL port in test mode", () => {
   assert.doesNotThrow(() =>
     assertTestModeContract(
       createTestEnvironment({ POSTGRES_PORT: "6543" })
@@ -74,7 +74,7 @@ test("akzeptiert einen konfigurierbaren gültigen PostgreSQL-Port im Testmodus",
   );
 });
 
-test("lehnt fehlende Zielwerte für den Testmodus ab", () => {
+test("rejects missing target values for test mode", () => {
   for (const name of [
     "POSTGRES_HOST",
     "POSTGRES_DB",
@@ -94,7 +94,7 @@ test("lehnt fehlende Zielwerte für den Testmodus ab", () => {
   }
 });
 
-test("lehnt nicht zusammenpassende Zielwerte für den Testmodus ab", () => {
+test("rejects mismatching target values for test mode", () => {
   for (const [actualName, expectedName] of [
     ["POSTGRES_HOST", "TEST_EXPECTED_POSTGRES_HOST"],
     ["POSTGRES_DB", "TEST_EXPECTED_POSTGRES_DB"],
@@ -114,7 +114,7 @@ test("lehnt nicht zusammenpassende Zielwerte für den Testmodus ab", () => {
   }
 });
 
-test("lehnt einen relativen Pfad zur Testpasswortdatei ab", () => {
+test("rejects a relative path to the test password file", () => {
   assert.throws(
     () =>
       assertTestModeContract(
@@ -129,7 +129,7 @@ test("lehnt einen relativen Pfad zur Testpasswortdatei ab", () => {
   );
 });
 
-test("lehnt ungültige PostgreSQL-Ports im Testmodus ab", () => {
+test("rejects invalid PostgreSQL ports in test mode", () => {
   for (const port of ["0", "65536", "-1", "5432.5", "invalid"]) {
     assert.throws(
       () =>
@@ -143,7 +143,7 @@ test("lehnt ungültige PostgreSQL-Ports im Testmodus ab", () => {
   }
 });
 
-test("lehnt POSTGRES_PASSWORD im Testmodus ab", () => {
+test("rejects POSTGRES_PASSWORD in test mode", () => {
   for (const password of ["", "dummy-password"]) {
     assert.throws(
       () =>

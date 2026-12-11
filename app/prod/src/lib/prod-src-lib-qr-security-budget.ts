@@ -15,6 +15,6 @@ export function pairingBudgets(
   return [
     { key: budgetKey(secret, 'qr-pair-source-window', [normalizedIp]), maximum: Math.max(30, maximum), seconds },
     { key: budgetKey(secret, 'qr-pair-device-window', [normalizedMac]), maximum, seconds },
-    { key: budgetKey(secret, 'qr-pair-global-minute', []), maximum: 120, seconds: 60, alert: 'QR-Kopplungen pro Minute' }
+    { key: budgetKey(secret, 'qr-pair-global-minute', []), maximum: 120, seconds: 60, alert: 'qr-pair-minute' }
   ];
 }

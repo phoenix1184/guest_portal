@@ -237,7 +237,7 @@ export const config = {
   trustedProxyCidrs: readTrustedProxyCidrs(),
   sms: readSmsConfig(),
   port: readNumber("PORT", 3000),
-  locale: readOptional("DEFAULT_LOCALE", "de-CH"),
+  locale: readOptional("DEFAULT_LOCALE", "en-GB"),
   logLevel: readLogLevel(),
 
   guestWifiSsid: readRequired("GUEST_WIFI_SSID"),
@@ -282,7 +282,14 @@ export const config = {
     )
   },
 
+  // Hide a disabled method completely (false) or keep its tab with a "disabled" badge (true).
+  ui: {
+    smsShowWhenDisabled: readBoolean("SMS_SHOW_WHEN_DISABLED", true),
+    qrShowWhenDisabled: readBoolean("QR_SHOW_WHEN_DISABLED", true)
+  },
+
   qr: {
+    enabled: readBoolean("QR_ENABLED", true),
     tokenTtlMinutes: readBoundedPositiveInteger(
       "QR_TOKEN_TTL_MINUTES",
       15, 1440

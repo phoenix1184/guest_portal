@@ -5,7 +5,7 @@ import {
   QrPairingUnavailableError
 } from "../../../prod/src/lib/prod-src-lib-qr-pairing-errors.js";
 
-test("stellt einen neutralen Fehler für nicht verfügbare QR-Pairings bereit", () => {
+test("provides a neutral error for unavailable QR pairings", () => {
   const error = new QrPairingUnavailableError();
 
   assert.equal(

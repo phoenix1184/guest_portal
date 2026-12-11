@@ -1,0 +1,219 @@
+# Isolated end-to-end test stack. Started and removed by e2e.sh, never part of a deployment.
+# The network is internal (no internet); every external system is a local double (mocks/).
+name: guest-portal-e2e
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  db:
+    image: ${E2E_POSTGRES_IMAGE:?}
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${E2E_DB_SUPERUSER_PASSWORD:?}
+      POSTGRES_DB: postgres
+      GUEST_PORTAL_DB_PASSWORD: ${E2E_DB_PASSWORD:?}
+    volumes:
+      - ../../../deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - ../../init_guest_portal.sql:/guest-portal/init_guest_portal.sql:ro
+      - ./fixtures:/e2e/fixtures:ro
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      # TCP only answers after the init scripts have finished (they run on the socket only).
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d guest_portal"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    networks:
+      e2e:
+        ipv4_address: ${E2E_SUBNET_PREFIX:?}.20
+
+  mocks:
+    image: ${E2E_NODE_IMAGE:?}
+    <<: *hardening
+    cap_add:
+      - NET_BIND_SERVICE
+    read_only: true
+    command: ["node", "/e2e/mocks/server.mjs"]
+    volumes:
+      - ./mocks:/e2e/mocks:ro
+      - ${E2E_CERT_DIR:?}:/e2e/certs:ro
+    environment:
+      E2E_ADMIN_UPSTREAM: http://admin:3000
+      E2E_PORTAL_UPSTREAM: http://portal:3000
+      E2E_IDENTITY_HEADER: x-authentik-username
+      E2E_IDENTITY: e2e-admin
+      E2E_SMS_TOKEN: ${E2E_SMS_TOKEN:?}
+      E2E_GOTIFY_TOKEN: ${E2E_GOTIFY_TOKEN:?}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/__mock/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks:
+      e2e:
+        ipv4_address: ${E2E_SUBNET_PREFIX}.10
+        aliases:
+          - admin.e2e.test
+          - gast.e2e.test
+          - verify.e2e.test
+
+  admin:
+    image: ${E2E_ADMIN_IMAGE:?}
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777,noexec,nosuid,nodev
+    volumes:
+      - ${E2E_SECRET_DIR:?}:/run/e2e-secrets:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      mocks:
+        condition: service_healthy
+    environment:
+      TZ: Europe/Zurich
+      PORT: "3000"
+      LOG_LEVEL: info
+      DEFAULT_LOCALE: de-CH
+      ROUTER_IMPORT_ENABLED: "true"
+      ADMIN_AUTH_MODE: trusted-proxy
+      ADMIN_AUTH_USER_HEADER: x-authentik-username
+      ADMIN_PUBLIC_ORIGIN: https://admin.e2e.test
+      ADMIN_TRUSTED_PROXY_CIDRS: ${E2E_SUBNET_PREFIX}.10/32
+      GUESTPORTAL_GODMODE_PASSWORD: ${E2E_GODMODE_PASSWORD:?}
+      GUEST_PORTAL_PUBLIC_BASE_URL: https://gast.e2e.test
+      GUEST_PORTAL_QR_PUBLIC_BASE_URL: https://verify.e2e.test
+      QR_TOKEN_TTL_MINUTES: "15"
+      QR_ADMIN_AUTO_REFRESH_SECONDS: "5"
+      GUEST_WIFI_SSID: E2E_Gast
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: guest_portal
+      POSTGRES_USER: guest_portal_admin
+      # secrets as files, like Docker/Compose secrets in production
+      POSTGRES_PASSWORD_FILE: /run/e2e-secrets/db_password
+      MIKROTIK_BASE_URL: http://mocks:8080/rest
+      MIKROTIK_SSL: "false"
+      MIKROTIK_USERNAME: e2e-router
+      MIKROTIK_PASSWORD: e2e-router-password
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    networks:
+      e2e:
+        ipv4_address: ${E2E_SUBNET_PREFIX}.30
+
+  portal:
+    image: ${E2E_PORTAL_IMAGE:?}
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777,noexec,nosuid,nodev
+    volumes:
+      - ${E2E_SECRET_DIR:?}:/run/e2e-secrets:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      mocks:
+        condition: service_healthy
+    environment:
+      TZ: Europe/Zurich
+      APP_ENV: production
+      PORT: "3000"
+      LOG_LEVEL: info
+      DEFAULT_LOCALE: de-CH
+      ROUTER_IMPORT_ENABLED: "true"
+      PUBLIC_BASE_URL: https://gast.e2e.test
+      VERIFY_PUBLIC_BASE_URL: https://verify.e2e.test
+      GUEST_ADMIN_PUBLIC_URL: https://admin.e2e.test
+      MAX_DEVICES_PER_ACCESS: "0"
+      GUEST_WIFI_SSID: E2E_Gast
+      APP_TRUST_PROXY: "true"
+      APP_TRUSTED_PROXY_CIDRS: ${E2E_SUBNET_PREFIX}.10/32
+      # The browser of the runner (.40) plays the guest device in the guest network.
+      GUEST_NETWORK_CIDR: ${E2E_SUBNET_PREFIX}.0/24
+      VERIFIED_ACTIVATION_TTL_MINUTES: "60"
+      QR_TOKEN_TTL_MINUTES: "15"
+      QR_PAIRING_TTL_MINUTES: "2"
+      QR_PAIRING_MAX_ATTEMPTS: "5"
+      QR_OTP_LENGTH: "6"
+      EMAIL_OTP_LENGTH: "6"
+      OTP_TTL_MINUTES: "10"
+      EMAIL_SEND_MAX_PER_HOUR: "100"
+      EMAIL_SEND_MAX_PER_DAY: "500"
+      ACCESS_DURATION_HOURS: "24"
+      SMS_ENABLED: "true"
+      SMS_PROVIDER: webhook
+      SMS_WEBHOOK_URL: http://mocks:8080/__sms
+      SMS_WEBHOOK_TOKEN_FILE: /run/e2e-secrets/sms_webhook_token
+      SMS_WEBHOOK_ALLOW_HTTP: "true"
+      SMS_ALLOWED_COUNTRIES: CH,DE,SE
+      SMS_SENDER: E2ETest
+      SMS_OTP_LENGTH: "6"
+      SMS_OTP_TTL_MINUTES: "10"
+      SMS_OTP_MAX_ATTEMPTS: "5"
+      SMS_RESEND_COOLDOWN_SECONDS: "10"
+      SMS_SEND_MAX_PER_PHONE_HOUR: "10"
+      SMS_SEND_MAX_PER_DEVICE_HOUR: "10"
+      SMS_SEND_MAX_PER_HOUR: "100"
+      SMS_SEND_MAX_PER_DAY: "200"
+      SMS_REQUEST_TIMEOUT_MS: "5000"
+      SMS_OTP_HMAC_SECRET: ${E2E_SMS_HMAC_SECRET:?}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: guest_portal
+      POSTGRES_USER: guest_portal_admin
+      # secrets as files, like Docker/Compose secrets in production
+      POSTGRES_PASSWORD_FILE: /run/e2e-secrets/db_password
+      SMTP_HOST: mocks
+      SMTP_PORT: "2525"
+      SMTP_SECURE: "false"
+      SMTP_STARTTLS: "false"
+      SMTP_USER: e2e-smtp
+      SMTP_PASS: e2e-smtp-password
+      SMTP_FROM: portal@e2e.test
+      GOTIFY_URL: http://mocks:8080
+      GOTIFY_TOKEN: ${E2E_GOTIFY_TOKEN}
+      MIKROTIK_BASE_URL: http://mocks:8080/rest
+      MIKROTIK_SSL: "false"
+      MIKROTIK_VERIFY_TLS: "false"
+      MIKROTIK_USERNAME: e2e-router
+      MIKROTIK_PASSWORD: e2e-router-password
+      MIKROTIK_HOTSPOT_PROFILE: day
+      HOTSPOT_CREDENTIAL_ENCRYPTION_KEY: ${E2E_CREDENTIAL_KEY:?}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    networks:
+      e2e:
+        ipv4_address: ${E2E_SUBNET_PREFIX}.31
+
+  runner:
+    image: ${E2E_RUNNER_IMAGE:?}
+    profiles: ["run"]
+    shm_size: 1gb
+    environment:
+      E2E_MOCKS_URL: http://mocks:8080
+      E2E_ADMIN_DIRECT_URL: http://admin:3000
+      E2E_RUNNER_IP: ${E2E_SUBNET_PREFIX}.40
+      E2E_GODMODE_PASSWORD: ${E2E_GODMODE_PASSWORD}
+      CI: "1"
+    networks:
+      e2e:
+        ipv4_address: ${E2E_SUBNET_PREFIX}.40
+
+networks:
+  e2e:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${E2E_SUBNET_PREFIX}.0/24

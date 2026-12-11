@@ -7,7 +7,7 @@ import {
 function assertGeneratorEnvironment(): void {
   if (config.appEnv === "test") {
     throw new Error(
-      "QR Tagesgast-Testzugang darf nicht mit APP_ENV=test erstellt werden."
+      "QR day-guest test access must not be created with APP_ENV=test."
     );
   }
 }
@@ -25,11 +25,11 @@ async function main(): Promise<void> {
     [
       "QR Tagesgast-Testzugang erstellt.",
       `Token-ID: ${qr.qrAccessTokenId}`,
-      `Gültig bis: ${qr.expiresAt.toISOString()}`,
+      `Valid until: ${qr.expiresAt.toISOString()}`,
       "",
       "QR-Link ist sensitiv.",
       "Nicht in Chat, Git, Logs, Screenshots oder Dokumentation kopieren.",
-      "Nur lokal auf einem vertrauenswürdigen Bildschirm anzeigen und mit dem Testgerät scannen.",
+      "Show only locally on a trusted screen and scan with the test device.",
       "",
       qrUrl
     ].join("\n") + "\n"
@@ -60,7 +60,7 @@ async function run(): Promise<void> {
         : "Unbekannter Fehler beim Erstellen des QR-Testzugangs.";
 
     process.stderr.write(
-      `Fehler: QR Tagesgast-Testzugang konnte nicht erstellt werden: ${message}\n`
+      `Error: QR day-guest test access could not be created: ${message}\n`
     );
 
     process.exitCode = 1;

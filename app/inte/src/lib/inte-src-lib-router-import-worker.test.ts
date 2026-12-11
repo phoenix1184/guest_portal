@@ -9,7 +9,7 @@ type Context = Parameters<Options['execute']>[0];
 type Receipt = Awaited<ReturnType<Options['execute']>>;
 function fixture(t: TestContext, enabled = true) {
   const at = Date.now();
-  const plan = { version: 1, actor: 'admin-test-1', registrationId: 701, targets: [{ username: 'guest-701-801-abcdef12', routerId: '*A1' }, { username: 'guest-701-802-abcdef13', routerId: '*A2' }], createdAt: at - 10, expiresAt: at + 60000, confirmationText: 'Registrierung #701 aus 2 Routerkonto/Konten neu in der Datenbank anlegen? Der Router bleibt unverändert. Nicht verfügbare Gastangaben und der ursprüngliche Zugangsbeginn bleiben unbekannt. Gültige Endzeit-Marker gp-expiry-v1 werden unverändert übernommen. Nur ohne Endzeit-Marker gelten 24 Stunden ab Importzeitpunkt mit anschliessender Ablaufbereinigung. Abgelaufene oder widersprüchliche Endzeitangaben brechen den Import ab. Freigeschaltete Routerkonten werden als aktive Zugänge übernommen; gesperrte bleiben gesperrt.', digest: '' };
+  const plan = { version: 1, actor: 'admin-test-1', registrationId: 701, targets: [{ username: 'guest-701-801-abcdef12', routerId: '*A1' }, { username: 'guest-701-802-abcdef13', routerId: '*A2' }], createdAt: at - 10, expiresAt: at + 60000, confirmationText: 'Recreate registration #701 from 2 router account(s) in the database? The router stays unchanged. Unavailable guest details and the original access start remain unknown. Valid expiry markers gp-expiry-v1 are taken over unchanged. Only without an expiry marker, 24 hours from the time of import apply, followed by expiry cleanup. Expired or contradictory expiry data abort the import. Enabled router accounts are taken over as active access; disabled ones stay disabled.', digest: '' };
   plan.digest = createHash('sha256').update(JSON.stringify([plan.version,plan.actor,plan.registrationId,plan.targets,plan.createdAt,plan.expiresAt,plan.confirmationText])).digest('hex');
   const receipt: Receipt = { registrationId: 701, deviceIds: [801,802], databaseChanged: true, routerChanged: false };
   const state = { row: { id: '41', actor_id: plan.actor, target_id: '701', action: 'router_import_confirmed', result: 'success', metadata_json: { schemaVersion: 1, requestId: '11111111-1111-4111-8111-111111111111', state: 'execution_pending', plan, confirmedAt: at - 5, claimFingerprint: '', leaseUntil: 0, errorCode: null as string | null, result: null as unknown } },
@@ -95,12 +95,12 @@ for (const mode of ['digest','actor','target','text','legacy-text','fallback-tex
   if (mode === 'text') data.plan.confirmationText = 'different';
   if (mode === 'legacy-text') {
     const plan=data.plan;
-    plan.confirmationText='Registrierung #701 aus 2 Routerkonto/Konten neu in der Datenbank anlegen? Der Router bleibt unverändert. Nicht verfügbare Gastangaben, Zugangsbeginn und Ablaufzeit bleiben unbekannt.';
+    plan.confirmationText='Recreate registration #701 from 2 router account(s) in the database? The router stays unchanged. Unavailable guest details, access start and expiry time remain unknown.';
     plan.digest=createHash('sha256').update(JSON.stringify([plan.version,plan.actor,plan.registrationId,plan.targets,plan.createdAt,plan.expiresAt,plan.confirmationText])).digest('hex');
   }
   if (mode === 'fallback-text') {
     const plan=data.plan;
-    plan.confirmationText='Registrierung #701 aus 2 Routerkonto/Konten neu in der Datenbank anlegen? Der Router bleibt unverändert. Nicht verfügbare Gastangaben bleiben unbekannt. Für diesen Import sind Zugangsbeginn und Ablaufzeit unbekannt: Es gelten 24 Stunden ab Importzeitpunkt mit anschliessender Ablaufbereinigung. Freigeschaltete Routerkonten werden als aktive Zugänge übernommen; gesperrte bleiben gesperrt.';
+    plan.confirmationText='Recreate registration #701 from 2 router account(s) in the database? The router stays unchanged. Unavailable guest details remain unknown. For this import, access start and expiry time are unknown: 24 hours from the time of import apply, followed by expiry cleanup. Enabled router accounts are taken over as active access; disabled ones stay disabled.';
     plan.digest=createHash('sha256').update(JSON.stringify([plan.version,plan.actor,plan.registrationId,plan.targets,plan.createdAt,plan.expiresAt,plan.confirmationText])).digest('hex');
   }
   if (mode === 'request-id') data.requestId = 'invalid';

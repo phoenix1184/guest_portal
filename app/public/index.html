@@ -26,7 +26,7 @@
         </p>
 
         <p id="status-pill" class="status-pill">
-          Bereit
+          {{t:page.ready}}
         </p>
       </header>
 
@@ -39,7 +39,7 @@
       </p>
 
       <section id="step-1">
-        <h2>Registrierung</h2>
+        <h2>{{t:page.registration}}</h2>
 
         <p class="section-intro">
           {{t:page.choose_how_you_want_activate}}
@@ -48,7 +48,7 @@
         <div
           class="registration-tabs"
           role="tablist"
-          aria-label="Registrierungsart"
+          aria-label="{{t:page.registration_method}}"
         >
           <button
             id="tab-email"
@@ -101,7 +101,7 @@
           <form id="registration-form">
             <label for="email">
               {{t:page.e_mail_address}}
-              <span class="required-label">Erforderlich</span>
+              <span class="required-label">{{t:page.required}}</span>
             </label>
 
             <input
@@ -111,13 +111,13 @@
               autocomplete="email"
               inputmode="email"
               maxlength="254"
-              placeholder="name@beispiel.ch"
+              placeholder="{{t:page.email_placeholder}}"
               required
             >
 
             <label for="fullName">
               {{t:page.name}}
-              <span class="optional-label">Optional</span>
+              <span class="optional-label">{{t:page.optional}}</span>
             </label>
 
             <input
@@ -168,6 +168,8 @@
           aria-labelledby="tab-qr"
           hidden
         >
+          <div id="qr-availability" class="availability-badge" role="status" hidden>{{t:page.disabled}}</div>
+
           <h3>{{t:page.use_qr_code}}</h3>
 
           <p class="section-intro">
@@ -194,7 +196,7 @@
             >
 
             <button type="submit">
-              Internetzugang aktivieren
+              {{t:page.activate_internet_access}}
             </button>
           </form>
 
@@ -211,14 +213,14 @@
           aria-labelledby="tab-sms"
           hidden
         >
-          <div id="sms-availability" class="availability-badge" role="status">Deaktiviert</div>
+          <div id="sms-availability" class="availability-badge" role="status">{{t:page.disabled}}</div>
 
           <h3>{{t:page.confirm_by_sms}}</h3>
 
           <form id="sms-registration-form">
             <label for="smsPhone">
               {{t:page.phone_number}}
-              <span class="required-label">Erforderlich</span>
+              <span class="required-label">{{t:page.required}}</span>
             </label>
 
             <input
@@ -234,7 +236,7 @@
 
             <label for="smsFullName">
               {{t:page.name}}
-              <span class="optional-label">Optional</span>
+              <span class="optional-label">{{t:page.optional}}</span>
             </label>
 
             <input
@@ -290,7 +292,7 @@
         <form id="sms-otp-form">
           <label for="smsOtpCode">
             {{t:page.sms_confirmation_code}}
-            <span class="required-label">Erforderlich</span>
+            <span class="required-label">{{t:page.required}}</span>
           </label>
 
           <input
@@ -402,7 +404,7 @@
           class="secondary-button"
           type="button"
         >
-          Neue Registrierung starten
+          {{t:page.start_new_registration}}
         </button>
       </section>
 

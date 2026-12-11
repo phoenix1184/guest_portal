@@ -42,8 +42,8 @@ export function createDatabaseOnlyGuestDeletion(options: {
   return Object.freeze({
     async execute(context: MaintenanceWorkerContext): Promise<MaintenanceWorkerReceipt> {
       const plan = context.plan;
-      const confirmation = 'Registrierung #' + plan.registrationId + ' mit ' + plan.deviceIds.length +
-        ' Gerät(en) nur aus der Datenbank löschen? Routerzugänge bleiben bestehen. Die automatische Ablaufbereinigung über diese Registrierung entfällt.';
+      const confirmation = 'Delete registration #' + plan.registrationId + ' with ' + plan.deviceIds.length +
+        ' device(s) from the database only? Router accounts remain. Automatic expiry cleanup for this registration no longer applies.';
       if (plan.action !== 'delete_database' || plan.effects.length !== 0 || plan.confirmationText !== confirmation ||
           !validId(plan.registrationId)) fail('MAINTENANCE_DATABASE_DELETION_CONFIRMATION_INVALID');
       await context.assertClaim(); context.signal.throwIfAborted();

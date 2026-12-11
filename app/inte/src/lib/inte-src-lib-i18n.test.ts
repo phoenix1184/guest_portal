@@ -66,8 +66,8 @@ test('i18n: cookie, explicit choice and default are resolved in the documented o
   assert.equal(languageFromCookie('a=1; gp_lang=en; b=2'), 'en');
   assert.equal(languageFromCookie('gp_lang=xx'), null);
   withEnv({ DEFAULT_LANGUAGE: undefined, DEFAULT_LOCALE: undefined }, () => {
-    assert.equal(defaultLanguage(), 'de');
-    assert.deepEqual(resolveRequestLanguage({}), { language: 'de', explicit: null });
+    assert.equal(defaultLanguage(), 'en');
+    assert.deepEqual(resolveRequestLanguage({}), { language: 'en', explicit: null });
     assert.deepEqual(resolveRequestLanguage({ acceptLanguage: 'en' }), { language: 'en', explicit: null });
     assert.deepEqual(resolveRequestLanguage({ acceptLanguage: 'en', cookie: 'gp_lang=de' }), { language: 'de', explicit: null });
     assert.deepEqual(resolveRequestLanguage({ acceptLanguage: 'de', cookie: 'gp_lang=de', query: 'en' }), { language: 'en', explicit: 'en' });
@@ -75,7 +75,8 @@ test('i18n: cookie, explicit choice and default are resolved in the documented o
   });
   withEnv({ DEFAULT_LANGUAGE: undefined, DEFAULT_LOCALE: 'en-US' }, () => assert.equal(defaultLanguage(), 'en'));
   withEnv({ DEFAULT_LANGUAGE: 'en', DEFAULT_LOCALE: 'de-CH' }, () => assert.equal(defaultLanguage(), 'en'));
-  withEnv({ DEFAULT_LANGUAGE: 'fr', DEFAULT_LOCALE: 'fr-CH' }, () => assert.equal(defaultLanguage(), 'de'));
+  withEnv({ DEFAULT_LANGUAGE: 'fr', DEFAULT_LOCALE: 'fr-CH' }, () => assert.equal(defaultLanguage(), 'en'));
+  withEnv({ DEFAULT_LANGUAGE: undefined, DEFAULT_LOCALE: 'de-CH' }, () => assert.equal(defaultLanguage(), 'de'));
 });
 
 test('i18n: t() follows the request language, td() always the installation default', () => {

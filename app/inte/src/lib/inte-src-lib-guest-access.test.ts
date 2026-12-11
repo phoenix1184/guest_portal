@@ -72,7 +72,7 @@ function importConfigWithEnvironment(
     [
       "--input-type=module",
       "--eval",
-      "import('./dist/prod/src/prod-src-config.js').then(({ config }) => console.log(JSON.stringify({ access: config.access, qr: config.qr, otp: config.otp, trustedProxyCidrs: config.trustedProxyCidrs })));"
+      "import('./dist/prod/src/prod-src-config.js').then(({ config }) => console.log(JSON.stringify({ access: config.access, qr: config.qr, ui: config.ui, otp: config.otp, trustedProxyCidrs: config.trustedProxyCidrs })));"
     ],
     {
       cwd: process.cwd(),
@@ -115,10 +115,10 @@ function importConfigExpectingFailure(
     };
   }
 
-  throw new Error("Der Konfigurationsimport hätte fehlschlagen müssen.");
+  throw new Error("The configuration import should have failed.");
 }
 
-test("normalisiert gültige MAC-Adressen in Grossbuchstaben", () => {
+test("normalises valid MAC addresses to upper case", () => {
   assert.equal(
     guestAccess.normalizeMac("aa:bb:cc:dd:ee:ff"),
     "AA:BB:CC:DD:EE:FF"
@@ -135,7 +135,7 @@ test("normalisiert gültige MAC-Adressen in Grossbuchstaben", () => {
   );
 });
 
-test("lehnt MAC-Adressen mit falschem Trennzeichen ab", () => {
+test("rejects MAC addresses with the wrong separator", () => {
   assert.equal(
     guestAccess.normalizeMac("aa-bb-cc-dd-ee-ff"),
     null
@@ -157,7 +157,7 @@ test("lehnt MAC-Adressen mit falschem Trennzeichen ab", () => {
   );
 });
 
-test("lehnt MAC-Adressen mit falscher Länge ab", () => {
+test("rejects MAC addresses with the wrong length", () => {
   assert.equal(
     guestAccess.normalizeMac("AA:BB:CC:DD:EE"),
     null
@@ -179,7 +179,7 @@ test("lehnt MAC-Adressen mit falscher Länge ab", () => {
   );
 });
 
-test("lehnt MAC-Adressen mit ungültigen Zeichen oder leeren Werten ab", () => {
+test("rejects MAC addresses with invalid characters or empty values", () => {
   assert.equal(
     guestAccess.normalizeMac("AA:BB:CC:DD:EE:GG"),
     null
@@ -206,7 +206,7 @@ test("lehnt MAC-Adressen mit ungültigen Zeichen oder leeren Werten ab", () => {
   );
 });
 
-test("normalisiert E-Mail-Adressen durch Trim und Kleinschreibung", () => {
+test("normalises e-mail addresses by trimming and lower-casing", () => {
   assert.equal(
     guestAccess.normalizeEmail(" Gast@Beispiel.CH "),
     "gast@beispiel.ch"
@@ -223,7 +223,7 @@ test("normalisiert E-Mail-Adressen durch Trim und Kleinschreibung", () => {
   );
 });
 
-test("lehnt leere oder fehlende E-Mail-Adressen ab", () => {
+test("rejects empty or missing e-mail addresses", () => {
   assert.equal(
     guestAccess.normalizeEmail(""),
     null
@@ -240,7 +240,7 @@ test("lehnt leere oder fehlende E-Mail-Adressen ab", () => {
   );
 });
 
-test("liefert die bereinigte Fastify-Client-IP", () => {
+test("returns the cleaned Fastify client IP", () => {
   assert.equal(
     guestAccess.getClientIp({
       ip: "198.51.100.123"
@@ -263,7 +263,7 @@ test("liefert die bereinigte Fastify-Client-IP", () => {
   );
 });
 
-test("liefert null für leere oder fehlende Client-IP", () => {
+test("returns null for an empty or missing client IP", () => {
   assert.equal(
     guestAccess.getClientIp({
       ip: ""
@@ -331,6 +331,7 @@ function parsePrintedConfig(stdout: string): {
     maxDevicesPerAccess: number;
   };
   qr: {
+    enabled: boolean;
     tokenTtlMinutes: number;
     pairingTtlMinutes: number;
     pairingMaxAttempts: number;
@@ -343,6 +344,7 @@ function parsePrintedConfig(stdout: string): {
       maxDevicesPerAccess: number;
     };
     qr: {
+      enabled: boolean;
       tokenTtlMinutes: number;
       pairingTtlMinutes: number;
       pairingMaxAttempts: number;
@@ -387,14 +389,14 @@ test("Email OTP TTL: rejects invalid and excessive values in debug and productio
   }
 });
 
-test("interpretiert Geräte-Limit 0 als unbegrenzt", () => {
+test("treats device limit 0 as unlimited", () => {
   assert.equal(
     configModule.config.access.maxDevicesPerAccess,
     0
   );
 });
 
-test("liest positive Geräte-Limits", () => {
+test("reads positive device limits", () => {
   const limitOne = importConfigWithEnvironment({
     MAX_DEVICES_PER_ACCESS: "1"
   });
@@ -413,7 +415,7 @@ test("liest positive Geräte-Limits", () => {
   );
 });
 
-test("verwendet bei fehlendem Geräte-Limit den Default 0", () => {
+test("uses the default 0 when the device limit is missing", () => {
   const defaultLimit = importConfigWithEnvironment({
     MAX_DEVICES_PER_ACCESS: ""
   });
@@ -424,7 +426,7 @@ test("verwendet bei fehlendem Geräte-Limit den Default 0", () => {
   );
 });
 
-test("lehnt negative, dezimale und nichtnumerische Geräte-Limits ab", () => {
+test("rejects negative, decimal and non-numeric device limits", () => {
   for (const invalidValue of [
     "-1",
     "1.5",
@@ -443,7 +445,7 @@ test("lehnt negative, dezimale und nichtnumerische Geräte-Limits ab", () => {
   }
 });
 
-test("lehnt unsichere Integer als Geräte-Limit ab", () => {
+test("rejects unsafe integers as device limit", () => {
   const result = importConfigExpectingFailure({
     MAX_DEVICES_PER_ACCESS: "9007199254740992"
   });
@@ -454,10 +456,11 @@ test("lehnt unsichere Integer als Geräte-Limit ab", () => {
   );
 });
 
-test("verwendet sichere QR-Defaults", () => {
+test("uses safe QR defaults", () => {
   assert.deepEqual(
     configModule.config.qr,
     {
+      enabled: true,
       tokenTtlMinutes: 15,
       pairingTtlMinutes: 2,
       pairingMaxAttempts: 5,
@@ -467,8 +470,16 @@ test("verwendet sichere QR-Defaults", () => {
   );
 });
 
-test("liest gültige QR-Konfigurationswerte", () => {
+test("display switches: visible by default, SHOW_WHEN_DISABLED=false hides", () => {
+  const defaults = JSON.parse(importConfigWithEnvironment({}).stdout) as { ui: unknown };
+  assert.deepEqual(defaults.ui, { smsShowWhenDisabled: true, qrShowWhenDisabled: true });
+  const hidden = JSON.parse(importConfigWithEnvironment({ SMS_SHOW_WHEN_DISABLED: "false", QR_SHOW_WHEN_DISABLED: "false" }).stdout) as { ui: unknown };
+  assert.deepEqual(hidden.ui, { smsShowWhenDisabled: false, qrShowWhenDisabled: false });
+});
+
+test("reads valid QR configuration values", () => {
   const result = importConfigWithEnvironment({
+    QR_ENABLED: "false",
     QR_TOKEN_TTL_MINUTES: "30",
     QR_PAIRING_TTL_MINUTES: "3",
     QR_PAIRING_MAX_ATTEMPTS: "7",
@@ -479,6 +490,7 @@ test("liest gültige QR-Konfigurationswerte", () => {
   assert.deepEqual(
     parsePrintedConfig(result.stdout).qr,
     {
+      enabled: false,
       tokenTtlMinutes: 30,
       pairingTtlMinutes: 3,
       pairingMaxAttempts: 7,
@@ -488,7 +500,7 @@ test("liest gültige QR-Konfigurationswerte", () => {
   );
 });
 
-test("akzeptiert unbegrenzte QR-Pairing-Versuche in debug", () => {
+test("accepts unlimited QR pairing attempts in debug", () => {
   const result = importConfigWithEnvironment({
     QR_PAIRING_MAX_ATTEMPTS: "0"
   });
@@ -499,7 +511,7 @@ test("akzeptiert unbegrenzte QR-Pairing-Versuche in debug", () => {
   );
 });
 
-test("lehnt unbegrenzte QR-Pairing-Versuche in production ab", () => {
+test("rejects unlimited QR pairing attempts in production", () => {
   const result = importConfigExpectingFailure(
     {
       QR_PAIRING_MAX_ATTEMPTS: "0"
@@ -513,7 +525,7 @@ test("lehnt unbegrenzte QR-Pairing-Versuche in production ab", () => {
   );
 });
 
-test("verwendet QR-Defaults für leere Konfigurationswerte", () => {
+test("uses QR defaults for empty configuration values", () => {
   const result = importConfigWithEnvironment({
     QR_TOKEN_TTL_MINUTES: "",
     QR_PAIRING_TTL_MINUTES: "",
@@ -525,6 +537,7 @@ test("verwendet QR-Defaults für leere Konfigurationswerte", () => {
   assert.deepEqual(
     parsePrintedConfig(result.stdout).qr,
     {
+      enabled: true,
       tokenTtlMinutes: 15,
       pairingTtlMinutes: 2,
       pairingMaxAttempts: 5,
@@ -534,7 +547,7 @@ test("verwendet QR-Defaults für leere Konfigurationswerte", () => {
   );
 });
 
-test("lehnt ungültige positive QR-Ganzzahlen ab", () => {
+test("rejects invalid positive QR integers", () => {
   for (const [name, invalidValue] of [
     ["QR_TOKEN_TTL_MINUTES", "0"],
     ["QR_PAIRING_TTL_MINUTES", "-1"],
@@ -552,7 +565,7 @@ test("lehnt ungültige positive QR-Ganzzahlen ab", () => {
   }
 });
 
-test("lehnt ungültige QR-Pairing-Versuchslimits ab", () => {
+test("rejects invalid QR pairing attempt limits", () => {
   for (const invalidValue of [
     "-1",
     "1.5",
@@ -572,7 +585,7 @@ test("lehnt ungültige QR-Pairing-Versuchslimits ab", () => {
   }
 });
 
-test("lehnt ungültige Gastnetz-CIDRs ab", () => {
+test("rejects invalid guest network CIDRs", () => {
   for (const invalidValue of [
     "192.168.10.0",
     "192.168.10.0/33",
@@ -590,7 +603,7 @@ test("lehnt ungültige Gastnetz-CIDRs ab", () => {
   }
 });
 
-test("lehnt Pairing-TTL über Token-TTL ab", () => {
+test("rejects a pairing TTL above the token TTL", () => {
   const result = importConfigExpectingFailure({
     QR_TOKEN_TTL_MINUTES: "2",
     QR_PAIRING_TTL_MINUTES: "3"
@@ -602,7 +615,7 @@ test("lehnt Pairing-TTL über Token-TTL ab", () => {
   );
 });
 
-test("berechnet unbegrenzte Geräte-Slots", () => {
+test("calculates unlimited device slots", () => {
   assert.equal(
     guestAccess.calculateRemainingDeviceSlots(0, 0),
     null
@@ -619,7 +632,7 @@ test("berechnet unbegrenzte Geräte-Slots", () => {
   );
 });
 
-test("berechnet verbleibende Geräte-Slots bei begrenztem Zugang", () => {
+test("calculates remaining device slots for limited access", () => {
   assert.equal(
     guestAccess.calculateRemainingDeviceSlots(1, 0),
     1
@@ -651,7 +664,7 @@ test("berechnet verbleibende Geräte-Slots bei begrenztem Zugang", () => {
   );
 });
 
-test("behandelt negative aktive Geräte defensiv", () => {
+test("handles negative active devices defensively", () => {
   assert.equal(
     guestAccess.calculateRemainingDeviceSlots(2, -1),
     2
@@ -666,7 +679,7 @@ test("behandelt negative aktive Geräte defensiv", () => {
   );
 });
 
-test("erlaubt unbegrenzt viele Geräte", () => {
+test("allows an unlimited number of devices", () => {
   assert.deepEqual(
     guestAccess.assertDeviceLimit(0, 0),
     {
@@ -684,7 +697,7 @@ test("erlaubt unbegrenzt viele Geräte", () => {
   );
 });
 
-test("erlaubt Geräte innerhalb des konfigurierten Limits", () => {
+test("allows devices within the configured limit", () => {
   assert.deepEqual(
     guestAccess.assertDeviceLimit(1, 0),
     {
@@ -702,7 +715,7 @@ test("erlaubt Geräte innerhalb des konfigurierten Limits", () => {
   );
 });
 
-test("lehnt Geräte beim erreichten oder überschrittenen Limit ab", () => {
+test("rejects devices at or above the limit", () => {
   const expectedMessage =
     "Die maximale Anzahl zusätzlicher Geräte für diesen Gäste-WLAN-Zugang wurde erreicht.";
 

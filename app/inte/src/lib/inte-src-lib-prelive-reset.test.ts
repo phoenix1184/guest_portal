@@ -123,7 +123,7 @@ function createResetInput(overrides: ResetInputOverrides = {}) {
 }
 
 test(
-  "meldet alle Pre-Live-Reset-Zustände im Dry-Run ohne Änderungen",
+  "reports all pre-live reset states in the dry run without changes",
   async () => {
     const { logger, infoEvents, warnEvents, errorEvents } = createLogger();
 
@@ -207,7 +207,7 @@ test(
 );
 
 test(
-  "behält Standarduser und leert nach erfolgreicher RouterOS-Bereinigung die DB",
+  "keeps default users and empties the database after a successful RouterOS cleanup",
   async () => {
     const { logger, infoEvents, warnEvents, errorEvents } = createLogger();
 
@@ -299,7 +299,7 @@ test(
 );
 
 test(
-  "behandelt einen nach Session-Löschung bereits verschwundenen Cookie als bereinigt",
+  "treats a cookie that vanished after session deletion as cleaned",
   async () => {
     const { logger, infoEvents, warnEvents, errorEvents } = createLogger();
 
@@ -352,7 +352,7 @@ test(
 );
 
 test(
-  "wertet Cookie-Löschfehler als Fehler, wenn der Cookie weiter vorhanden ist",
+  "treats a cookie deletion error as an error when the cookie is still present",
   async () => {
     const { logger, errorEvents } = createLogger();
 
@@ -472,7 +472,7 @@ test(
 );
 
 test(
-  "blockiert DB-Reset bei fehlgeschlagener RouterOS-Löschung",
+  "blocks the database reset when the RouterOS deletion failed",
   async () => {
     const { logger, errorEvents } = createLogger();
 

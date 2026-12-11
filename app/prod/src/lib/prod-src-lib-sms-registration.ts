@@ -121,8 +121,8 @@ export function smsSendBudgets(sms: EnabledSmsConfig, phone: string, clientMac: 
     { key: smsBudgetKey(sms.otpHmacSecret, "send-phone-cooldown", [phone]), maximum: 1, seconds: sms.resendCooldownSeconds },
     { key: smsBudgetKey(sms.otpHmacSecret, "send-phone-hour", [phone]), maximum: sms.sendMaxPerPhoneHour, seconds: 3600 },
     { key: smsBudgetKey(sms.otpHmacSecret, "send-device-hour", [clientMac]), maximum: sms.sendMaxPerDeviceHour, seconds: 3600 },
-    { key: smsBudgetKey(sms.otpHmacSecret, "send-global-hour", []), maximum: sms.sendMaxPerHour, seconds: 3600, alert: "SMS pro Stunde" },
-    { key: smsBudgetKey(sms.otpHmacSecret, "send-global-day", []), maximum: sms.sendMaxPerDay, seconds: 86400, alert: "SMS pro Tag" }
+    { key: smsBudgetKey(sms.otpHmacSecret, "send-global-hour", []), maximum: sms.sendMaxPerHour, seconds: 3600, alert: "sms-hour" },
+    { key: smsBudgetKey(sms.otpHmacSecret, "send-global-day", []), maximum: sms.sendMaxPerDay, seconds: 86400, alert: "sms-day" }
   ];
 }
 

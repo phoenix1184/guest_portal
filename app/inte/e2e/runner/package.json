@@ -1,0 +1,11 @@
+{
+  "name": "guest-portal-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser end-to-end tests for the guest portal and admin UI (test-only, never part of an image)",
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "jsqr": "1.4.0",
+    "pngjs": "7.0.0"
+  }
+}

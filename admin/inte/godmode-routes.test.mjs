@@ -193,7 +193,7 @@ for (const change of ['version', 'devices', 'fingerprint', 'expiry', 'digest', '
     if (change === 'fingerprint') db.state.data.guestVersion = 'guest-v2';
     if (change === 'expiry') db.state.data.plan.metadata_json.expiresAt = Date.now() - 1;
     if (change === 'digest') body.digest = '00'.repeat(32);
-    if (change === 'registration') { body.registrationId = 4; body.confirmationText = 'REGISTRIERUNG 4 ENDGÜLTIG LÖSCHEN'; }
+    if (change === 'registration') { body.registrationId = 4; body.confirmationText = 'DELETE REGISTRATION 4 PERMANENTLY'; }
     if (change === 'unconfirmed') body.confirmed = false;
     if (change === 'database-failure') db.state.failOn = 'UPDATE public.sms_otp_challenges';
     const before = db.state.calls.length;

@@ -116,7 +116,7 @@ test('Router import PostgreSQL: original Admin store and Worker round-trip throu
   const artifact = new URL('../../../../admin-test-artifacts/admin-prod-src-router-import-store.js', import.meta.url);
   // Reviewed current Admin source SHA-256: fc83fd21252a544c34ac09f19924ec1340b493a77b9a62fdc9e52ea409b0c73b.
   // Rebaseline from current source and Docker test build; historical source diff unavailable.
-  assert.equal(createHash('sha256').update(await readFile(artifact)).digest('hex'), '2533530fc3839f59d40e8240d3e315915f408578e1d695b90787ff5181c1e9d0', 'Admin import-store artifact changed: review source and build provenance before updating this pin');
+  assert.equal(createHash('sha256').update(await readFile(artifact)).digest('hex'), '3931273bbd613ec17d78d03b457bd0a36205cf5c8aabbe1185bb5c00e2bcebcb', 'Admin import-store artifact changed: review source and build provenance before updating this pin');
   const storeModule = await import(artifact.href);
   assert.equal(typeof storeModule.createRouterImportStore, 'function');
   assert.equal(typeof storeModule.sealRouterImportPlan, 'function');

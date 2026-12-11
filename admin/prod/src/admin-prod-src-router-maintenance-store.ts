@@ -118,7 +118,7 @@ export function createRouterMaintenanceStore(options: { pool: Pick<Pool, 'connec
       jobs.push(publicJob(child, now()));
     }
     const digest = createHash('sha256').update(JSON.stringify([1,actor,data.requestId,data.action,data.registrationIds,jobs.map(job => [job.id,job.digest])])).digest('hex');
-    const confirmationText = 'SAMMELAKTION ' + data.action + ' FÜR REGISTRIERUNGEN ' + data.registrationIds.join(', ') + ' BESTÄTIGEN';
+    const confirmationText = 'BATCH ACTION ' + data.action + ' FOR REGISTRATIONS ' + data.registrationIds.join(', ') + ' CONFIRM';
     return { id: row.id as string, requestId: data.requestId as string, action: data.action as MaintenanceAction, registrationIds: [...data.registrationIds] as number[], digest, confirmationText, jobs,
       confirmed: jobs.every(job => job.confirmed), canConfirm: jobs.every(job => job.canConfirm && !job.confirmed) };
   }
@@ -178,7 +178,7 @@ export function createRouterMaintenanceStore(options: { pool: Pick<Pool, 'connec
             const previous=await load(client,actor,{requestId});
             if (previous) {if(JSON.stringify(previous.data.registrationIds)!==JSON.stringify(registrationIds)) refuse('FORCE_RELEASE_REQUEST_REUSED');return view(previous.id,previous.data);}
             const items=await snapshot(client,registrationIds);if (!items.length) refuse('FORCE_RELEASE_NO_MAINTENANCE_BLOCKERS');
-            const createdAt=now(),confirmationText='WARTUNGSSPERREN FUER REGISTRIERUNGEN '+registrationIds.join(', ')+' ZWANGSWEISE AUFHEBEN';
+            const createdAt=now(),confirmationText='MAINTENANCE LOCKS FOR REGISTRATIONS '+registrationIds.join(', ')+' FORCE RELEASE';
             const unsigned:Omit<Approval,'digest'>={schemaVersion:1,requestId,registrationIds,items,createdAt,expiresAt:createdAt+120000,confirmationText,state:'awaiting_confirmation'};
             const data:Approval={...unsigned,digest:checksum(actor,unsigned)};
             const saved=await query(client,"INSERT INTO public.admin_audit_log(actor_type,actor_id,action,target_type,target_id,result,metadata_json) VALUES('authentik_user',$1,$2,'maintenance_force_release',$3,'success',$4::jsonb) RETURNING id::text",[actor,previewAction,requestId,JSON.stringify(data)]);

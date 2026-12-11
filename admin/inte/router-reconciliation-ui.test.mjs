@@ -243,12 +243,12 @@ function takeoverFixture(cards = true) {
         assert.deepEqual(JSON.parse(init.body), { requestId: '11111111-1111-4111-8111-111111111111', registrationId: 3 });
         state.job = { id: '31', registrationId: 3, status: 'awaiting_confirmation', confirmed: false,
           canConfirm: true, expiresAt: state.time + 60000, digest: 'ab'.repeat(32), deviceIds: [25],
-          confirmationText: 'REGISTRIERUNG 3 ENDGÜLTIG LÖSCHEN',
+          confirmationText: 'DELETE REGISTRATION 3 PERMANENTLY',
           preview: { users: [{ id: '*3', username: 'guest-3-25-deadbeef' }], sessions: [], cookies: [] }, result: null, errorCode: null };
       }
       if (url.endsWith('/confirm')) {
         assert.deepEqual(JSON.parse(init.body), { id: '31', registrationId: 3, digest: 'ab'.repeat(32),
-          confirmationText: 'REGISTRIERUNG 3 ENDGÜLTIG LÖSCHEN', confirmed: true });
+          confirmationText: 'DELETE REGISTRATION 3 PERMANENTLY', confirmed: true });
         state.job = { ...state.job, status: 'execution_pending', confirmed: true, canConfirm: false, preview: null };
         if (state.loseConfirmationResponse) throw new Error('PRIVATE_CONFIRMATION_RESPONSE_LOST');
       }
@@ -320,7 +320,7 @@ for (const choice of ['yes', 'no', 'escape', 'expired', 'leave', 'lost-response'
     assert.equal(request.init.method, 'POST');
     assert.equal(request.init.headers['X-Guest-Admin-Action'], 'confirm-guest-deletion-takeover');
     assert.deepEqual(JSON.parse(request.init.body), { id: '31', registrationId: 3, digest: 'ab'.repeat(32),
-      confirmationText: 'REGISTRIERUNG 3 ENDGÜLTIG LÖSCHEN', confirmed: true });
+      confirmationText: 'DELETE REGISTRATION 3 PERMANENTLY', confirmed: true });
     assert.equal(f.state.job.confirmed, true);
   }
   if (choice === 'yes') {
@@ -1088,8 +1088,8 @@ function maintenanceFixture(options = {}) {
       if (options.batch && url.startsWith(maintenanceEndpoint + '/batch')) {
         if (url.endsWith('/preview')) {
           const body = JSON.parse(init.body); assert.equal(init.headers['X-Guest-Admin-Action'],'preview-router-maintenance-batch');
-          state.maintenanceBatch = { id: '60', ...body, digest: 'cd'.repeat(32), confirmationText: 'SAMMELAKTION ' + body.action + ' BESTAETIGEN', confirmed: false, canConfirm: true,
-            jobs: body.registrationIds.map((registrationId,index) => ({ id: String(51 + index), requestId: body.requestId, registrationId, action: body.action, digest: 'ab'.repeat(32), confirmationText: 'REGISTRIERUNG ' + registrationId + ' BESTAETIGEN', status: 'awaiting_confirmation', confirmed: false, canConfirm: true, createdAt: state.time, expiresAt: state.time + 60000, deviceIds: [24 + index], effects: body.action === 'delete_database' ? [] : [{ deviceId: 24 + index, username: 'guest-' + registrationId + '-' + (24 + index) + '-abcdef12', effect: body.action === 'adopt_router' ? 'update_database_reference' : 'create_router_account' }] })) };
+          state.maintenanceBatch = { id: '60', ...body, digest: 'cd'.repeat(32), confirmationText: 'BATCH ACTION ' + body.action + ' CONFIRM', confirmed: false, canConfirm: true,
+            jobs: body.registrationIds.map((registrationId,index) => ({ id: String(51 + index), requestId: body.requestId, registrationId, action: body.action, digest: 'ab'.repeat(32), confirmationText: 'REGISTRATION ' + registrationId + ' CONFIRM', status: 'awaiting_confirmation', confirmed: false, canConfirm: true, createdAt: state.time, expiresAt: state.time + 60000, deviceIds: [24 + index], effects: body.action === 'delete_database' ? [] : [{ deviceId: 24 + index, username: 'guest-' + registrationId + '-' + (24 + index) + '-abcdef12', effect: body.action === 'adopt_router' ? 'update_database_reference' : 'create_router_account' }] })) };
           state.changeBatch?.(state.maintenanceBatch);
         }
         if (url.endsWith('/confirm')) {
@@ -1114,7 +1114,7 @@ function maintenanceFixture(options = {}) {
         state.maintenanceJob = { id: '51', requestId: body.requestId, registrationId: body.registrationId, action: body.action,
           status: 'awaiting_confirmation', confirmed: false, canConfirm: true,
           createdAt: state.time, expiresAt: state.time + 60000, digest: 'ab'.repeat(32),
-          confirmationText: 'EXAKTE BESTAETIGUNG REGISTRIERUNG 2', deviceIds: [24,26],
+          confirmationText: 'EXACT CONFIRMATION REGISTRATION 2', deviceIds: [24,26],
           effects: body.action === 'delete_database' ? [] : [{ deviceId: 24, username: 'guest-2-24-abcdef12',
             effect: body.action === 'adopt_router' ? 'update_database_reference' : 'create_router_account' }] };
         state.changePlan?.(state.maintenanceJob);
@@ -1232,7 +1232,7 @@ for (const internal of ['delete_router','delete_guest','import_router']) for (co
       else assert.deepEqual(body.registrationIds,names.map(name => Number(name.split('-')[1])));
       stored = { id: '70', requestId: body.requestId, action: internal, digest: 'cd'.repeat(32), confirmationText: 'EXAKTE GEMEINSAME BESTAETIGUNG', confirmed: false, canConfirm: true,
         ...(internal === 'delete_router' ? { targets: body.targets, expiresAt: f.state.time + 60000 } : { registrationIds: body.registrationIds }),
-        jobs: names.map((name,index) => ({ id: internal === 'delete_router' ? 'aaaaaaaa-1111-4111-8111-' + String(index + 1).padStart(12,'0') : String(81 + index), username: internal === 'delete_router' ? name : undefined, registrationId: Number(name.split('-')[1]), status: 'awaiting_confirmation', confirmed: false, canConfirm: false, digest: 'ab'.repeat(32), createdAt: f.state.time, expiresAt: f.state.time + 60000, deviceIds: [Number(name.split('-')[2])], confirmationText: 'VOLLSTAENDIGE REGISTRIERUNG BESTAETIGEN', requiresTakeover: false,
+        jobs: names.map((name,index) => ({ id: internal === 'delete_router' ? 'aaaaaaaa-1111-4111-8111-' + String(index + 1).padStart(12,'0') : String(81 + index), username: internal === 'delete_router' ? name : undefined, registrationId: Number(name.split('-')[1]), status: 'awaiting_confirmation', confirmed: false, canConfirm: false, digest: 'ab'.repeat(32), createdAt: f.state.time, expiresAt: f.state.time + 60000, deviceIds: [Number(name.split('-')[2])], confirmationText: 'CONFIRM FULL REGISTRATION', requiresTakeover: false,
           ...(internal === 'import_router' ? { targets: [{ username: name, routerId: rows[index].users[0].id }] } : internal === 'delete_guest' ? { preview: { users: rows[index].users, sessions: [], cookies: [] } } : {}) })) };
       if (internal === 'delete_router') stored.preview = stored.jobs.map((job,index) => ({ jobId: job.id, username: job.username, entries: { users: rows[index].users, sessions: [], cookies: [] } }));
     }
@@ -1442,7 +1442,7 @@ async function forceUiFixture(options={}) {
       if(f.state.holdForcePreview)await f.state.holdForcePreview;
       if(options.disabled||options.noBlocker)return {ok:false,status:options.disabled?503:409,async json(){return {error:options.disabled?'Zwangsfreigabe deaktiviert.':'Keine Wartungsblocker gefunden.'};}};
       const input=JSON.parse(init.body);assert.equal(init.headers['X-Guest-Admin-Action'],'preview-router-maintenance-force-release');assert.deepEqual(input.registrationIds,[2,3]);assert.equal(Object.hasOwn(input,'actor'),false);
-      f.forceData={id:'100',requestId:input.requestId,registrationIds:input.registrationIds,items:input.registrationIds.map((registrationId,index)=>({id:String(51+index),registrationId,action:'restore_router',status:options.status||'needs_review',previousActor:'other-admin',version:'ab'.repeat(32)})),digest:'ef'.repeat(32),confirmationText:'WARTUNGSSPERREN FUER REGISTRIERUNGEN 2, 3 ZWANGSWEISE AUFHEBEN',expiresAt:f.state.time+60000,status:'awaiting_confirmation',canConfirm:true,releasedAt:null,originalSuccessClaimed:false};
+      f.forceData={id:'100',requestId:input.requestId,registrationIds:input.registrationIds,items:input.registrationIds.map((registrationId,index)=>({id:String(51+index),registrationId,action:'restore_router',status:options.status||'needs_review',previousActor:'other-admin',version:'ab'.repeat(32)})),digest:'ef'.repeat(32),confirmationText:'MAINTENANCE LOCKS FOR REGISTRATIONS 2, 3 FORCE RELEASE',expiresAt:f.state.time+60000,status:'awaiting_confirmation',canConfirm:true,releasedAt:null,originalSuccessClaimed:false};
       const data={scope:'maintenance',forceReleaseEnabled:true,release:structuredClone(f.forceData)};options.mutate?.(data);return response(data);
     }
     if(url===forceUiBase+'/confirm'){
@@ -1551,7 +1551,7 @@ for (const action of maintenanceActions) for (const choice of ['yes','no','escap
     const confirmation = maintenanceRequests(f, '/confirm')[0];
     assert.equal(confirmation.init.headers['X-Guest-Admin-Action'], 'confirm-router-maintenance');
     assert.deepEqual(JSON.parse(confirmation.init.body), { id: '51', digest: 'ab'.repeat(32),
-      confirmationText: 'EXAKTE BESTAETIGUNG REGISTRIERUNG 2', confirmed: true });
+      confirmationText: 'EXACT CONFIRMATION REGISTRATION 2', confirmed: true });
     assert.doesNotMatch(f.nodes['maintenance-message'].textContent, /Serverseitiger Abschluss bestätigt/);
   }
   await f.click('maintenance-yes'); await f.tick(); await f.tick();

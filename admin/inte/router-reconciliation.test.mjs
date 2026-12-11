@@ -275,7 +275,7 @@ for (const action of ['adopt_router','restore_router','delete_database']) test('
   assert.match(plan.digest, /^[a-f0-9]{64}$/); assert.match(plan.stateDigest, /^[a-f0-9]{64}$/);
   assert.ok(Object.isFrozen(plan) && Object.isFrozen(plan.effects) && Object.isFrozen(plan.deviceIds));
   if (action === 'delete_database') {
-    assert.deepEqual(plan.effects, []); assert.match(plan.confirmationText, /Routerzugänge bleiben bestehen/);
+    assert.deepEqual(plan.effects, []); assert.match(plan.confirmationText, /Router accounts remain/);
   } else {
     assert.deepEqual(plan.effects, [{ deviceId: 24, username: name, previousRouterId: '*10',
       routerId: action === 'adopt_router' ? '*31' : null, profile: action === 'adopt_router' ? null : 'day',
@@ -351,7 +351,7 @@ test('Maintenance plan: deletion can remove inactive database data but never pla
   const before = JSON.stringify(input.snapshot), plan = buildMaintenancePlan(input);
   assert.deepEqual(plan.effects, []); assert.deepEqual(plan.deviceIds, [24,26]);
   assert.equal(JSON.stringify(input.snapshot), before);
-  assert.match(plan.confirmationText, /automatische Ablaufbereinigung.*entfällt/);
+  assert.match(plan.confirmationText, /Automatic expiry cleanup.*no longer applies/);
 });
 
 function evidenceFixture(change = () => {}) {

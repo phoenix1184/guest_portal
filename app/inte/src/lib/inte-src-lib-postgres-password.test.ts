@@ -63,7 +63,7 @@ test(
 );
 
 test(
-  "reicht den Fehler für eine fehlende PostgreSQL-Secret-Datei weiter",
+  "passes on the error for a missing PostgreSQL secret file",
   async () => {
     const directory = await createTempDirectory();
     const secretPath = path.join(directory, "missing-postgres-password");

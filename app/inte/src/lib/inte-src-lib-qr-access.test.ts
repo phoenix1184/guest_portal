@@ -14,7 +14,7 @@ import {
   qrPairingAlphabet
 } from "../../../prod/src/lib/prod-src-lib-qr-access.js";
 
-test("erzeugt einen URL-sicheren QR-Token mit 256 Bit Zufall", () => {
+test("creates a URL-safe QR token with 256 bits of randomness", () => {
   const token = createQrAccessToken();
 
   assert.match(token, /^[A-Za-z0-9_-]+$/);
@@ -25,7 +25,7 @@ test("erzeugt unterschiedliche QR-Tokens", () => {
   assert.notEqual(createQrAccessToken(), createQrAccessToken());
 });
 
-test("hasht QR-Tokens deterministisch ohne Klartext-Rückgabe", () => {
+test("hashes QR tokens deterministically without returning plain text", () => {
   const token = "example-token";
 
   assert.equal(
@@ -36,14 +36,14 @@ test("hasht QR-Tokens deterministisch ohne Klartext-Rückgabe", () => {
   assert.notEqual(hashQrAccessToken(token), token);
 });
 
-test("lehnt leere QR-Tokens ab", () => {
+test("rejects empty QR tokens", () => {
   assert.throws(
     () => hashQrAccessToken("   "),
     /QR access token must not be empty/
   );
 });
 
-test("ordnet QR-Zugangsarten den korrekten Laufzeiten zu", () => {
+test("maps QR access types to the correct durations", () => {
   assert.equal(getQrAccessDurationHours("day"), 24);
   assert.equal(getQrAccessDurationHours("holiday"), 720);
   assert.equal(qrAccessDisplayLabels.day, "qr_day");
@@ -53,7 +53,7 @@ test("ordnet QR-Zugangsarten den korrekten Laufzeiten zu", () => {
   assert.equal(isQrAccessType("standard"), false);
 });
 
-test("erzeugt gültige Pairing-Codes aus dem erlaubten Alphabet", () => {
+test("creates valid pairing codes from the allowed alphabet", () => {
   const code = createPairingCode(4);
 
   assert.equal(code.length, 4);
@@ -64,13 +64,13 @@ test("erzeugt gültige Pairing-Codes aus dem erlaubten Alphabet", () => {
   }
 });
 
-test("normalisiert Pairing-Codes für die CNA-Eingabe", () => {
+test("normalises pairing codes for CNA input", () => {
   assert.equal(normalizePairingCode(" nex7 "), "NEX7");
   assert.equal(normalizePairingCode(""), null);
   assert.equal(normalizePairingCode(undefined), null);
 });
 
-test("lehnt unzulässige Pairing-Codes ab", () => {
+test("rejects invalid pairing codes", () => {
   assert.equal(isValidPairingCode("NEX7", 4), true);
   assert.equal(isValidPairingCode("NEX", 4), false);
   assert.equal(isValidPairingCode("NEX77", 4), false);
@@ -79,7 +79,7 @@ test("lehnt unzulässige Pairing-Codes ab", () => {
   assert.equal(isValidPairingCode("NEX-", 4), false);
 });
 
-test("lehnt ungültige Pairing-Code-Längen ab", () => {
+test("rejects invalid pairing code lengths", () => {
   assert.throws(
     () => createPairingCode(0),
     /Pairing code length must be a positive safe integer/
@@ -91,14 +91,14 @@ test("lehnt ungültige Pairing-Code-Längen ab", () => {
   );
 });
 
-test("hasht Pairing-Codes deterministisch ohne Klartext-Rückgabe", () => {
+test("hashes pairing codes deterministically without returning plain text", () => {
   const code = "NEX7";
 
   assert.equal(hashPairingCode(code), hashPairingCode(code));
   assert.notEqual(hashPairingCode(code), code);
 });
 
-test("lehnt leere Pairing-Codes beim Hashing ab", () => {
+test("rejects empty pairing codes when hashing", () => {
   assert.throws(
     () => hashPairingCode(" "),
     /Pairing code must not be empty/

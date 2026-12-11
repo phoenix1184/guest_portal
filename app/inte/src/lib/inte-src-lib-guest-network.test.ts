@@ -7,13 +7,13 @@ import {
   parseIpv4Cidr
 } from "../../../prod/src/lib/prod-src-lib-guest-network.js";
 
-test("erkennt gültige IPv4-Adressen", () => {
+test("recognises valid IPv4 addresses", () => {
   assert.equal(isValidIpv4("192.168.10.100"), true);
   assert.equal(isValidIpv4("0.0.0.0"), true);
   assert.equal(isValidIpv4("255.255.255.255"), true);
 });
 
-test("lehnt ungültige IPv4-Adressen ab", () => {
+test("rejects invalid IPv4 addresses", () => {
   assert.equal(isValidIpv4("192.168.10"), false);
   assert.equal(isValidIpv4("192.168.10.256"), false);
   assert.equal(isValidIpv4("192.168.10.-1"), false);
@@ -22,14 +22,14 @@ test("lehnt ungültige IPv4-Adressen ab", () => {
   assert.equal(isValidIpv4(undefined), false);
 });
 
-test("parst das Gastnetz-CIDR", () => {
+test("parses the guest network CIDR", () => {
   const cidr = parseIpv4Cidr("192.168.10.0/24");
 
   assert.equal(cidr.address, "192.168.10.0");
   assert.equal(cidr.prefixLength, 24);
 });
 
-test("erkennt Adressen innerhalb und außerhalb des Gastnetzes", () => {
+test("recognises addresses inside and outside the guest network", () => {
   const cidr = parseIpv4Cidr("192.168.10.0/24");
 
   assert.equal(isIpv4InCidr("192.168.10.1", cidr), true);
@@ -42,7 +42,7 @@ test("erkennt Adressen innerhalb und außerhalb des Gastnetzes", () => {
   assert.equal(isIpv4InCidr("not-an-ip", cidr), false);
 });
 
-test("unterstützt Rand-CIDRs", () => {
+test("supports edge-case CIDRs", () => {
   const singleHost = parseIpv4Cidr("192.168.10.30/32");
 
   assert.equal(isIpv4InCidr("192.168.10.30", singleHost), true);
@@ -54,7 +54,7 @@ test("unterstützt Rand-CIDRs", () => {
   assert.equal(isIpv4InCidr("203.0.113.3", allIpv4), true);
 });
 
-test("lehnt ungültige CIDRs ab", () => {
+test("rejects invalid CIDRs", () => {
   for (const value of [
     "",
     "192.168.10.0",

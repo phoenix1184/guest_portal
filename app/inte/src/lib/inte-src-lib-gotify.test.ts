@@ -33,7 +33,7 @@ test(
 
     const fetcher: GotifyFetch = async () => {
       fetchCalls += 1;
-      throw new Error("fetch darf nicht aufgerufen werden.");
+      throw new Error("fetch must not be called.");
     };
 
     try {

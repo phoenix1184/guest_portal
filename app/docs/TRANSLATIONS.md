@@ -16,7 +16,7 @@ drift apart. Change one, copy it to the other.
 1. `?lang=<code>` (language switcher in portal and admin; stored in the cookie `gp_lang` for one year)
 2. cookie `gp_lang`
 3. browser language (`Accept-Language`, q-values respected)
-4. `DEFAULT_LANGUAGE`, else the language of `DEFAULT_LOCALE`, else `de`
+4. `DEFAULT_LANGUAGE`, else the language of `DEFAULT_LOCALE`, else `en`
 
 Portal and admin behave the same. Operator notifications (Gotify) and
 background jobs always use the default language (step 4). E-mails use the language of the
@@ -65,8 +65,8 @@ The language switcher and `Accept-Language` pick the new language up automatical
 ## Texts that are not translated
 
 - **Confirmation and protocol texts** of the admin maintenance functions (for example
-  `REGISTRIERUNG <id> ENDGÜLTIG LÖSCHEN` or `ROUTERIMPORT FÜR REGISTRIERUNGEN … BESTÄTIGEN`).
-  They are stored with the job and compared verbatim by the database and the workers, so they stay
-  German in every language.
+  `DELETE REGISTRATION <id> PERMANENTLY` or `ROUTER IMPORT FOR REGISTRATIONS … CONFIRM`) and the
+  confirmation sentences of the maintenance plans. They are stored with the job and compared
+  verbatim by the database and the workers, so they stay English in every language.
 - **Labels stored on the router or in the database** (for example `QR Tagesgast`).
 - **Log messages and internal error identifiers** are English only.

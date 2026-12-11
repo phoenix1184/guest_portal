@@ -205,7 +205,7 @@ export class MikroTikClient {
 
     return toHotspotStates(
       await response.json(),
-      "aktive Hotspot-Sessions"
+      "active hotspot sessions"
     );
   }
 

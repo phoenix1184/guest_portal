@@ -193,7 +193,7 @@ test(
         },
         async () => {
           fetchCalls += 1;
-          throw new Error("Fetcher darf nicht aufgerufen werden.");
+          throw new Error("Fetcher must not be called.");
         }
       );
 
@@ -272,7 +272,7 @@ test(
 );
 
 test(
-  "erstellt und löscht einen Hotspot-User über die RouterOS-REST-API",
+  "creates and deletes a hotspot user through the RouterOS REST API",
   async () => {
     const mock = await startMockServer({
       respond(request) {
@@ -358,7 +358,7 @@ test(
 );
 
 test(
-  "meldet RouterOS-Fehler mit Status und Antworttext",
+  "reports RouterOS errors with status and response text",
   async () => {
     const mock = await startMockServer({
       respond() {
@@ -432,7 +432,7 @@ test(
 );
 
 test(
-  "verwendet eine passende aktive Hotspot-Session ohne erneuten Login",
+  "uses a matching active hotspot session without a new login",
   async () => {
     const macAddress = "AA:BB:CC:DD:EE:FF";
     const username = "guest-10-20-a1b2c3d4";
@@ -509,7 +509,7 @@ test(
 );
 
 test(
-  "meldet erneut an, wenn eine aktive Session zu einem anderen User gehört",
+  "logs in again when an active session belongs to a different user",
   async () => {
     const macAddress = "AA:BB:CC:DD:EE:FF";
     const username = "guest-10-20-a1b2c3d4";

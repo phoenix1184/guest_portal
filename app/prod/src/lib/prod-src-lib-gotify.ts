@@ -1,6 +1,13 @@
 import { defaultLanguage, localeFor, td } from "./prod-src-lib-i18n.js";
 import { config } from "../prod-src-config.js";
 
+/** Budget identifiers (see the budget definitions) to their translated names. */
+const BUDGET_LABELS: Record<string, "msg.budget_label_email_hour" | "msg.budget_label_email_day" | "msg.budget_label_sms_hour" | "msg.budget_label_sms_day" | "msg.budget_label_qr_pair_minute"> = {
+  "email-hour": "msg.budget_label_email_hour", "email-day": "msg.budget_label_email_day",
+  "sms-hour": "msg.budget_label_sms_hour", "sms-day": "msg.budget_label_sms_day",
+  "qr-pair-minute": "msg.budget_label_qr_pair_minute"
+};
+
 export type GotifyGuestActivation = {
   registrationId: number;
   deviceId: number;
@@ -296,14 +303,14 @@ export function createBudgetAlertNotifier(
     const endpoint = new URL("/message", config.gotify.url.replace(/\/+$/, "") + "/");
     endpoint.searchParams.set("token", config.gotify.token);
     const full = alert.level === "full";
+    const label = alert.label in BUDGET_LABELS ? td(BUDGET_LABELS[alert.label]) : alert.label;
     void fetcher(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        title: full ? `Gästeportal: Budget voll (${alert.label})` : `Gästeportal: Budget bei 80 % (${alert.label})`,
-        message: `${alert.label}: ${alert.used} von ${alert.maximum} verbraucht.` + (full
-          ? " Neue Anfragen werden mit 429 abgelehnt, bis das Fenster abläuft. Ursache prüfen (Missbrauch?), bei Bedarf Zähler zurücksetzen."
-          : " Möglicher Missbrauch im Gast-WLAN, Lage beobachten."),
+        title: td(full ? "msg.budget_alert_title_full" : "msg.budget_alert_title_warning", { label }),
+        message: td("msg.budget_alert_used", { label, used: alert.used, maximum: alert.maximum }) +
+          td(full ? "msg.budget_alert_hint_full" : "msg.budget_alert_hint_warning"),
         priority: 8
       }),
       signal: AbortSignal.timeout(10_000)

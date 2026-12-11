@@ -48,6 +48,7 @@ export async function qrPairRoutes(app: FastifyInstance, dependencies: QrPairDep
   const completeActivation = dependencies.completeActivation ?? completeQrPairingActivation;
 
   app.post<{ Body: QrPairBody }>('/qr/pair', async (request, reply) => {
+    if (!config.qr.enabled) return reply.status(503).send({ status: 'error', message: t("msg.qr_access_not_available") });
     const pairingCode = typeof request.body?.pairingCode === 'string' ? normalizePairingCode(request.body.pairingCode) : null;
     const clientMac = typeof request.body?.clientMac === 'string' ? normalizeMac(request.body.clientMac) : null;
     if (!pairingCode || !isValidPairingCode(pairingCode, config.qr.pairingCodeLength) || !clientMac) {

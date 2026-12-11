@@ -457,7 +457,7 @@ test("QR resume DB: failed login recovers through portal-resume and audits succe
 });
 
 test(
-  "aktiviert einen QR-Gastzugang und protokolliert acht parallele sowie wiederholte Abschlüsse genau einmal",
+  "activates a QR guest access and logs eight parallel and repeated completions exactly once",
   async () => {
     const fixture = await createQrFixture();
     const app = Fastify();
@@ -527,7 +527,7 @@ test(
         response.statusCode,
         200,
         `QR-Pairing antwortete mit: ${response.body}; ` +
-          `Hostprüfung-Aufrufe: ${hostLookupCount}; ` +
+          `Host check calls: ${hostLookupCount}; ` +
           `Aktivierungs-Aufrufe: ${activationCount}`
       );
       assert.equal(hostLookupCount, 1);
@@ -678,7 +678,7 @@ test(
 );
 
 test(
-  "behält nach einem QR-Aktivierungsfehler den verbrauchten Token und gerätegebundenen Claim zur Wiederaufnahme",
+  "keeps the consumed token and the device-bound claim for resumption after a QR activation error",
   async () => {
     const fixture = await createQrFixture();
     const app = Fastify();
@@ -729,7 +729,7 @@ test(
         response.statusCode,
         502,
         `QR-Pairing antwortete mit: ${response.body}; ` +
-          `Hostprüfung-Aufrufe: ${hostLookupCount}; ` +
+          `Host check calls: ${hostLookupCount}; ` +
           `Aktivierungs-Aufrufe: ${activationCount}`
       );
       assert.equal(hostLookupCount, 1);

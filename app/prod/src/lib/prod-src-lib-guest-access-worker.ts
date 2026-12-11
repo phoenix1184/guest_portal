@@ -124,7 +124,7 @@ export async function startGuestAccessWorker(logger: WorkerLogger, options: {
                 AND target_type='registration' AND target_id=$3::text
                 AND metadata_json->>'operationId'=$4 AND metadata_json->>'scope'='registration_and_router'
                 AND metadata_json->>'executionState'='execution_pending'
-                AND metadata_json->>'confirmationText'=('REGISTRIERUNG '||$3::text||' ENDGÜLTIG LÖSCHEN')
+                AND metadata_json->>'confirmationText'=('DELETE REGISTRATION '||$3::text||' PERMANENTLY')
                 AND occurred_at BETWEEN clock_timestamp()-interval '10 minutes' AND clock_timestamp()
               FOR UPDATE`, [approvalId, operation.rows[0].requested_by, candidate.registration_id, candidate.id]);
             const row = found.rows[0], data = row?.metadata_json;

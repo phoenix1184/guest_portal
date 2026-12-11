@@ -34,7 +34,7 @@ function createLogger(): {
   };
 }
 
-test("gibt das Persistenz-Ergebnis zurück und löscht keinen User", async () => {
+test("returns the persistence result and deletes no user", async () => {
   let deleteCalled = false;
 
   const result = await runWithMikrotikUserCompensation({
@@ -57,7 +57,7 @@ test("gibt das Persistenz-Ergebnis zurück und löscht keinen User", async () =>
   assert.equal(deleteCalled, false);
 });
 
-test("ruft Persistenz nicht auf, wenn das Erzeugen fehlschlägt", async () => {
+test("does not call persistence when creation fails", async () => {
   let persistCalled = false;
 
   await assert.rejects(
@@ -80,7 +80,7 @@ test("ruft Persistenz nicht auf, wenn das Erzeugen fehlschlägt", async () => {
   assert.equal(persistCalled, false);
 });
 
-test("lehnt eine fehlende MikroTik-ID vor der Persistenz ab", async () => {
+test("rejects a missing MikroTik ID before persistence", async () => {
   let persistCalled = false;
 
   await assert.rejects(
@@ -106,7 +106,7 @@ test("lehnt eine fehlende MikroTik-ID vor der Persistenz ab", async () => {
   assert.equal(persistCalled, false);
 });
 
-test("lehnt einen fehlenden MikroTik-Usernamen vor der Persistenz ab", async () => {
+test("rejects a missing MikroTik username before persistence", async () => {
   let persistCalled = false;
 
   await assert.rejects(
@@ -132,7 +132,7 @@ test("lehnt einen fehlenden MikroTik-Usernamen vor der Persistenz ab", async () 
   assert.equal(persistCalled, false);
 });
 
-test("löscht den neu erzeugten User bei einem Persistenzfehler", async () => {
+test("deletes the newly created user on a persistence error", async () => {
   const deletedUsers: RouterUserReference[] = [];
   const { logger, infoEvents, errorEvents } = createLogger();
   const persistError = new Error("Database insert failed");
@@ -168,7 +168,7 @@ test("löscht den neu erzeugten User bei einem Persistenzfehler", async () => {
   assert.deepEqual(errorEvents, []);
 });
 
-test("behält den Persistenzfehler bei einem Rollback-Fehler bei", async () => {
+test("keeps the persistence error when the rollback fails too", async () => {
   const { logger, infoEvents, errorEvents } = createLogger();
   const persistError = new Error("Database insert failed");
   const rollbackError = new Error("MikroTik delete failed");

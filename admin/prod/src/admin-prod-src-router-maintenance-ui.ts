@@ -2,10 +2,10 @@ import { escapeHtmlAttribute, t } from "./admin-prod-src-i18n.js";
 // Static markup and browser-only initializer; importing this module performs no IO.
 export function routerMaintenanceMarkup(importMode = false): string {
   const titleId = importMode ? 'router-import-dialog-title' : 'maintenance-dialog-title';
-  return `<section ${importMode ? 'data-router-import' : 'data-router-maintenance'} aria-label="${importMode ? 'Routerimport' : 'Registrierungswartung'}">
-    <button type="button" class="secondary-button" data-maintenance-status hidden disabled>${importMode ? 'Import-Auftragsstatus' : 'Auftragsstatus'}</button>
+  return `<section ${importMode ? 'data-router-import' : 'data-router-maintenance'} aria-label="${importMode ? t("html.router_import") : t("html.registration_maintenance")}">
+    <button type="button" class="secondary-button" data-maintenance-status hidden disabled>${importMode ? t("html.import_job_status") : t("html.job_status")}</button>
     <p data-maintenance-message role="status" aria-live="polite" hidden></p>
-    ${importMode ? '<button type="button" class="secondary-button" data-maintenance-diagnosis hidden disabled>' + escapeHtmlAttribute(t("html.diagnose_import_job")) + '</button><p data-maintenance-diagnosis-result role="status" aria-live="polite" hidden></p><button type="button" class="secondary-button" data-maintenance-close-rejected hidden disabled>Abgewiesenen Auftrag abschliessen</button>' : ''}
+    ${importMode ? '<button type="button" class="secondary-button" data-maintenance-diagnosis hidden disabled>' + escapeHtmlAttribute(t("html.diagnose_import_job")) + '</button><p data-maintenance-diagnosis-result role="status" aria-live="polite" hidden></p><button type="button" class="secondary-button" data-maintenance-close-rejected hidden disabled>${t("html.close_rejected_job")}</button>' : ''}
     <dialog data-maintenance-dialog aria-labelledby="${titleId}">
       <h3 id="${titleId}" data-maintenance-title>${t("html.confirm_action")}</h3>
       <p data-maintenance-text></p>
@@ -130,7 +130,7 @@ export function routerMaintenanceBrowserInitializer(): string {
       if (awaitingOutcome() && !watchPaused && now >= watchUntil) { watchPaused = true; show(M("automatic_status_check_paused_outcome_not")); }
       const active = progressing();
       statusButton.setAttribute('aria-busy', String(loading || active));
-      statusButton.textContent = active ? phaseLabel() : importMode ? 'Import-Auftragsstatus' : 'Auftragsstatus';
+      statusButton.textContent = active ? phaseLabel() : importMode ? M("import_job_status") : M("job_status");
       yes.setAttribute('aria-busy', String(working));
       area.setAttribute('aria-busy', String(active || loading || diagnosing));
       if (authorized && o.visible() && awaitingOutcome() && !watchPaused && now >= nextPollAt && !preparing && !working && !loading && !diagnosing && !dialog.open && !o.blocked()) {
@@ -313,13 +313,13 @@ export function routerMaintenanceBrowserInitializer(): string {
             if (typeof evidence !== 'object' || Array.isArray(evidence) || evidence.metadataType !== 'object' || evidence.metadataEmpty !== true || typeof evidence.linkedImportCompletion !== 'boolean' ||
                 ![true,false,null].includes(evidence.deletionAfter) || ![true,false,null].includes(evidence.registrationExists) ||
                 selectedRegistration !== null && (typeof evidence.deletionAfter !== 'boolean' || typeof evidence.registrationExists !== 'boolean')) throw new Error('Invalid stored-job evidence');
-            const receipt = flag => flag === null ? M("not_checkable") : flag ? 'vorhanden' : M("no_remaining_record_found");
+            const receipt = flag => flag === null ? M("not_checkable") : flag ? M("present") : M("no_remaining_record_found");
             evidenceText = M("sql_confirms_empty_metadata_later_deletion") + receipt(evidence.deletionAfter) +
-              M("import_completion_referring_job") + receipt(evidence.linkedImportCompletion) + M("registration_currently") + (evidence.registrationExists === null ? M("not_checkable") : evidence.registrationExists ? 'vorhanden' : M("not_present")) + M("missing_records_do_not_prove_non");
+              M("import_completion_referring_job") + receipt(evidence.linkedImportCompletion) + M("registration_currently") + (evidence.registrationExists === null ? M("not_checkable") : evidence.registrationExists ? M("present") : M("not_present")) + M("missing_records_do_not_prove_non");
           }
           diagnosisResult.textContent = M("job_2") + selectedId + (selectedRegistration === null ? M("target_assignment_unknown") : M("registration_2") + selectedRegistration) +
             M("stored_job_invalid") + value.validationIssues.map(issue => reasons[issue.code] + ' [' + issue.field + M("data_type") + issue.actualType + ']').join('; ') +
-            M("execution_markers") + (value.executionMarkerPresent === null ? M("not_checkable") : value.executionMarkerPresent ? 'vorhanden' : M("none_stored")) +
+            M("execution_markers") + (value.executionMarkerPresent === null ? M("not_checkable") : value.executionMarkerPresent ? M("present") : M("none_stored")) +
             M("complete_device_router_inventory_not_checked") + evidenceText + M("log_request_id") + correlation;
           diagnosisResult.hidden = false;
           return;

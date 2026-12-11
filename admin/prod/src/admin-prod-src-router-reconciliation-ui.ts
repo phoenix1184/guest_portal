@@ -691,9 +691,9 @@ ${browserMessagesPrelude("GUEST_ADMIN_CONFIG")}
       referenceContexts.clear();
       if (observations === undefined || observations === null) return;
       if (!Array.isArray(observations) || observations.length > 10000) throw new Error("Invalid observation inventory");
-      const sources = { hotspot_login: M("access"), activation: "Aktivierung", revocation: M("lock_deletion_job"), reactivation: "Reaktivierung" };
-      const states = { prepared: "vorbereitet", pending: "wartet", running: M("processing_reported"), retry_pending: M("retry_pending"),
-        cleanup_pending: M("cleanup_pending"), needs_review: M("review_required"), succeeded: "abgeschlossen", cancelled: "abgebrochen" };
+      const sources = { hotspot_login: M("access"), activation: M("activation"), revocation: M("lock_deletion_job"), reactivation: M("reactivation_title") };
+      const states = { prepared: M("state_prepared"), pending: M("state_waiting"), running: M("processing_reported"), retry_pending: M("retry_pending"),
+        cleanup_pending: M("cleanup_pending"), needs_review: M("review_required"), succeeded: M("state_completed"), cancelled: M("state_cancelled") };
       for (const item of observations) {
         const ref = item?.reference;
         if (!ref || !Number.isSafeInteger(ref.registrationId) || ref.registrationId < 1 || ref.registrationId > 2147483647 || !Number.isSafeInteger(ref.deviceId) ||
@@ -775,7 +775,7 @@ ${browserMessagesPrelude("GUEST_ADMIN_CONFIG")}
       if (!row.reference) return "orphans";
       return row.issues.length || expiryDifferent(row) ? "differences" : "aligned";
     }
-    const cardStateLabels = { aligned: M("matches"), differences: "Abweichung", orphans: M("router_only"), pending: M("operation_pending"), needs_review: M("review_required") };
+    const cardStateLabels = { aligned: M("matches"), differences: M("difference"), orphans: M("router_only"), pending: M("operation_pending"), needs_review: M("review_required") };
     const cardStateRank = { aligned: 0, orphans: 1, differences: 2, pending: 3, needs_review: 4 };
     const endpoint = "/api/maintenance/router-reconciliation";
     const labels = { aligned: M("reconciliation_without_differences"), differences: M("differences_detected"),
@@ -922,7 +922,7 @@ ${browserMessagesPrelude("GUEST_ADMIN_CONFIG")}
       function renderJob(value) {
         if (value !== null && (!value || typeof value.id !== "string" || !/^[1-9][0-9]{0,18}$/.test(value.id) ||
             !validId(value.registrationId) || !Object.hasOwn(labels, value.status) || typeof value.confirmed !== "boolean" ||
-            value.confirmationText !== "REGISTRIERUNG " + value.registrationId + " ENDGÜLTIG LÖSCHEN" ||
+            value.confirmationText !== "DELETE REGISTRATION " + value.registrationId + " PERMANENTLY" ||
             !Array.isArray(value.deviceIds) || value.deviceIds.length > 1000 || !value.deviceIds.every(validId) || value.requiresTakeover !== undefined && typeof value.requiresTakeover !== "boolean")) throw new Error("Invalid takeover status");
         if (value?.canConfirm === true) {
           const own = new RegExp("^guest-" + value.registrationId + "-[1-9][0-9]*-[a-f0-9]{8}$");
@@ -1324,7 +1324,7 @@ ${browserMessagesPrelude("GUEST_ADMIN_CONFIG")}
         const detail = comparisonDetails(row);
         const header = node("history-card-header");
         header.append(node("history-card-title", row.reference ? M("registration") + registrationId : M("router_entry_reg") + registrationId + M("from_name")),
-          node("badge " + (detail.attention ? "pending" : row.issues.length || expiryDifferent(row) || !row.reference ? "expired" : "active"), detail.context?.requiresReview ? M("review_required") : detail.attention ? M("operation_pending") : !row.reference ? M("only_on_router") : row.issues.length || expiryDifferent(row) ? "Abweichung" : M("matches")));
+          node("badge " + (detail.attention ? "pending" : row.issues.length || expiryDifferent(row) || !row.reference ? "expired" : "active"), detail.context?.requiresReview ? M("review_required") : detail.attention ? M("operation_pending") : !row.reference ? M("only_on_router") : row.issues.length || expiryDifferent(row) ? M("difference") : M("matches")));
         const category = node("history-card-category");
         category.append(node("history-card-chip", M("device") + deviceId),
           node("history-card-chip", row.reference ? M("database_assignment_present") : M("no_database_assignment")));
@@ -1334,7 +1334,7 @@ ${browserMessagesPrelude("GUEST_ADMIN_CONFIG")}
         category.append(node("history-card-chip", routerState));
         const lines = node("history-card-lines");
         const overview = document.createElement("details");
-        const overviewTitle = document.createElement("summary"); overviewTitle.textContent = "Gastdaten";
+        const overviewTitle = document.createElement("summary"); overviewTitle.textContent = M("guest_data");
         const technical = document.createElement("details");
         technical.dataset.routerDetailKey = row.reference ? referenceKey(row.reference) : JSON.stringify(["router", name]);
         technical.open = openDetailKeys.has(technical.dataset.routerDetailKey);
@@ -1347,12 +1347,12 @@ ${browserMessagesPrelude("GUEST_ADMIN_CONFIG")}
           const value = node("history-card-row");
           value.append(node("history-card-label", label), node("history-card-value", text)); container.append(value);
         };
-        line("Routername", name, technicalLines);
-        line("Vorgangsdetails", detail.operation, technicalLines);
+        line(M("router_name"), name, technicalLines);
+        line(M("operation_details"), detail.operation, technicalLines);
         const routerCount = (kind, label) => Array.isArray(row[kind])
           ? row[kind].length + " " + label : label + M("not_confirmed");
         const matchingAccount = row.reference && Array.isArray(row.users) && row.users.length === 1 && row.users[0].id === row.reference.userId && row.users[0].username === row.reference.username;
-        line("Kontozuordnung", !row.reference ? M("no_database_assignment_present")
+        line(M("account_assignment"), !row.reference ? M("no_database_assignment_present")
           : !Array.isArray(row.users) ? M("not_confirmed_yet_router_account_list")
           : !row.users.length ? M("no_router_account_found_2")
           : matchingAccount ? M("stored_found_router_account_match")
@@ -1363,9 +1363,9 @@ ${browserMessagesPrelude("GUEST_ADMIN_CONFIG")}
         const diagnosticsTitle = document.createElement("summary"); diagnosticsTitle.textContent = M("reconciliation");
         const diagnosticsLines = node("history-card-lines"); diagnostics.append(diagnosticsTitle, diagnosticsLines);
         line(M("database"), row.reference ? "Vorhanden" : M("no_assignment"), diagnosticsLines);
-        line(M("router_account_expected"), row.reference ? row.reference.expectedPresence === "absent" ? "Nein" : "Ja" : M("not_determinable"), diagnosticsLines);
-        line(M("router_account_found"), !Array.isArray(row.users) ? M("not_confirmed_2") : row.issues.some(issue => ["duplicate_router_username", "protected_router_user", "conflicting_database_reference", "invalid_database_reference", "stored_id_reassigned"].includes(issue)) ? M("check_assignment") : row.users.length ? "Ja" : "Nein", diagnosticsLines);
-        line("Ergebnis", detail.cause, diagnosticsLines);
+        line(M("router_account_expected"), row.reference ? row.reference.expectedPresence === "absent" ? M("no") : M("yes") : M("not_determinable"), diagnosticsLines);
+        line(M("router_account_found"), !Array.isArray(row.users) ? M("not_confirmed_2") : row.issues.some(issue => ["duplicate_router_username", "protected_router_user", "conflicting_database_reference", "invalid_database_reference", "stored_id_reassigned"].includes(issue)) ? M("check_assignment") : row.users.length ? M("yes") : M("no"), diagnosticsLines);
+        line(M("result"), detail.cause, diagnosticsLines);
         line("Empfehlung", detail.next, diagnosticsLines);
         if (detail.attention) line(M("pending_operation"), detail.operation, diagnosticsLines);
         const expiry = expiryFor(row);
@@ -1377,18 +1377,18 @@ ${browserMessagesPrelude("GUEST_ADMIN_CONFIG")}
           line("Endzeitvergleich", row.reference?.expectedPresence === "absent"
             ? M("not_carried_out_database_expects_router") : M("not_confirmed_in_report"), diagnosticsLines);
         }
-        line(M("sessions"), routerCount("sessions", "gefunden"), technicalLines);
-        line("Cookies", routerCount("cookies", "gefunden"), technicalLines);
+        line(M("sessions"), routerCount("sessions", M("found")), technicalLines);
+        line("Cookies", routerCount("cookies", M("found")), technicalLines);
         line(M("origin_assignment"), row.reference ? M("database_reference_see_above_account_assignment")
           : M("registration_device_number_come_from_router"), technicalLines);
 
         const guest = detail.context?.guest;
         if (row.reference && guest) {
           line("E-Mail", guest.email || M("not_stored"));
-          line("Telefon", guest.phone || M("not_stored"));
-          line("MAC-Adresse", guest.clientMac || M("not_stored"));
+          line(M("phone"), guest.phone || M("not_stored"));
+          line(M("mac_address"), guest.clientMac || M("not_stored"));
           line(M("last_known_ip"), guest.lastIp || M("not_stored"));
-        } else line("Gastdaten", detail.context?.guestConflict ? M("details_contradictory_check") : M("not_available_2"));
+        } else line(M("guest_data"), detail.context?.guestConflict ? M("details_contradictory_check") : M("not_available_2"));
         line(M("check_details"), row.issues.length ? row.issues.map(issue => Object.hasOwn(issueLabels, issue) ? issueLabels[issue] : M("technical_review_required")).join("; ") : expiryDifferent(row) ? expiryLabels[expiryFor(row).state] : M("no_router_difference_in_report"), technicalLines);
         const footer = node("history-card-footer");
         if (!panel.querySelector("[data-router-batch]") && eligible(row) && ["users", "sessions", "cookies"].every(kind => Array.isArray(row[kind]))) {

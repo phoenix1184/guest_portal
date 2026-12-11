@@ -50,6 +50,8 @@ COPY --from=app_source /prod/src/lib/prod-src-lib-db-boundary.ts ./inte/app-sour
 COPY --from=app_test_artifacts /app/dist/prod/src/lib/prod-src-lib-access-extension-worker.js ./inte/app-worker-sources/prod-src-lib-access-extension-worker.js
 COPY --from=app_test_artifacts /app/dist/prod/src/lib/prod-src-lib-expiry-cleanup.js ./inte/app-worker-sources/prod-src-lib-expiry-cleanup.js
 COPY --from=app_test_artifacts /app/dist/prod/src/lib/prod-src-lib-access-reactivation-worker.js ./inte/app-worker-sources/prod-src-lib-access-reactivation-worker.js
+# Many UI tests assert the German catalog texts (the German translation is under test).
+ENV DEFAULT_LANGUAGE=de
 RUN npm run check:private
 
 # Production bundle at the same path as the tsc output, so ../public/admin.css still resolves.

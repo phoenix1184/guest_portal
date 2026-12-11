@@ -72,5 +72,5 @@ export function buildRouterCleanupBatchPlan(input: { actor: string; requestId: s
   return { schemaVersion: 1 as const,action: 'delete_router' as const,actor,requestId,
     targets: items.map(item => ({ kind: 'router' as const,username: item.username })),items,
     expiresAt: Math.min(...items.map(item => item.expiresAt)),digest: batchDigest,
-    confirmationText: 'NUR ROUTER LÖSCHEN: ' + items.length + ' ZIELE; PRÜFSUMME ' + batchDigest };
+    confirmationText: 'DELETE ROUTER ONLY: ' + items.length + ' TARGETS; CHECKSUM ' + batchDigest };
 }

@@ -28,7 +28,7 @@ function createMikroTikClient(
   };
 }
 
-test("akzeptiert einen aktuellen Hotspot-Host im Gastnetz", async () => {
+test("accepts a current hotspot host in the guest network", async () => {
   const result = await validateQrHotspotHost({
     clientMac,
     guestNetworkCidr,
@@ -41,7 +41,7 @@ test("akzeptiert einen aktuellen Hotspot-Host im Gastnetz", async () => {
   assert.deepEqual(result, { clientIp: "192.168.10.50" });
 });
 
-test("lehnt einen fehlenden Hotspot-Host ab", async () => {
+test("rejects a missing hotspot host", async () => {
   await assert.rejects(
     validateQrHotspotHost({
       clientMac,
@@ -52,7 +52,7 @@ test("lehnt einen fehlenden Hotspot-Host ab", async () => {
   );
 });
 
-test("lehnt einen Host mit abweichender MAC ab", async () => {
+test("rejects a host with a different MAC", async () => {
   await assert.rejects(
     validateQrHotspotHost({
       clientMac,
@@ -66,7 +66,7 @@ test("lehnt einen Host mit abweichender MAC ab", async () => {
   );
 });
 
-test("lehnt eine fehlende oder ungültige Host-IP ab", async () => {
+test("rejects a missing or invalid host IP", async () => {
   for (const address of [undefined, "", "not-an-ip", "192.168.10.999"]) {
     await assert.rejects(
       validateQrHotspotHost({
@@ -82,7 +82,7 @@ test("lehnt eine fehlende oder ungültige Host-IP ab", async () => {
   }
 });
 
-test("lehnt eine Host-IP außerhalb des Gastnetzes ab", async () => {
+test("rejects a host IP outside the guest network", async () => {
   await assert.rejects(
     validateQrHotspotHost({
       clientMac,
@@ -96,7 +96,7 @@ test("lehnt eine Host-IP außerhalb des Gastnetzes ab", async () => {
   );
 });
 
-test("reicht einen MikroTik-Fehler unverändert weiter", async () => {
+test("passes a MikroTik error on unchanged", async () => {
   const routerError = new Error("MikroTik nicht erreichbar");
 
   await assert.rejects(

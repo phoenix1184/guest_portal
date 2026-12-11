@@ -430,7 +430,7 @@ async function cleanupQrClaimTestData(
 }
 
 test(
-  "verbindet sich ausschliesslich mit der konfigurierten Testdatenbank",
+  "connects only to the configured test database",
   async () => {
     const client = createClient();
     const expectedDatabase = readTestDatabaseContract().database;
@@ -497,7 +497,7 @@ test(
 );
 
 test(
-  "erstellt Geräte und erzwingt Eindeutigkeit pro Registrierung und MAC",
+  "creates devices and enforces uniqueness per registration and MAC",
   async () => {
     await withTestFixture(async (fixture) => {
       const firstDevice = await createDevice(fixture, {
@@ -543,7 +543,7 @@ test(
 );
 
 test(
-  "speichert OTPs für Erstregistrierung und Zusatzgerät",
+  "stores OTPs for first registration and additional device",
   async () => {
     await withTestFixture(async (fixture) => {
       const firstDevice = await createDevice(fixture, {
@@ -750,7 +750,7 @@ test(
 );
 
 test(
-  "erlaubt einen Hotspot-Login pro Gerät und mehrere Geräte pro Registrierung",
+  "allows one hotspot login per device and several devices per registration",
   async () => {
     await withTestFixture(async (fixture) => {
       const firstDevice = await createDevice(fixture, {
@@ -832,7 +832,7 @@ test(
 );
 
 test(
-  "claimt ein QR-Pairing atomar, erlaubt berechtigte Wiederaufnahme und weist fremde Geräte ab",
+  "claims a QR pairing atomically, allows authorised resumption and rejects foreign devices",
   async () => {
     const client = createClient();
     const testId = randomUUID();
@@ -1091,7 +1091,7 @@ test(
 );
 
 test(
-  "prüft QR-Token-, Pairing- und Audit-Constraints isoliert",
+  "checks QR token, pairing and audit constraints in isolation",
   async () => {
     const client = createClient();
     const testId = randomUUID();
@@ -1346,7 +1346,7 @@ test(
                 testId,
                 "invalid-reservation-window"
               ),
-              `QR Ungültiges Reservierungsfenster ${testId}`,
+              `QR invalid reservation window ${testId}`,
               tokenExpiresAt,
               reservationExpiresAt,
               now

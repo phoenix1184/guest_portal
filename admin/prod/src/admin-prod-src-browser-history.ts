@@ -153,10 +153,10 @@ export function browserScriptHistory(): string {
       const details = document.createElement("dl");
       details.className = "details";
       for (const [label, value] of [
-        ["Anfrage-ID", challenge.challengeId],
+        [M("request_id"), challenge.challengeId],
         [M("device_id_code_request"), challenge.deviceId],
         [M("code_status"), statusLabels[challenge.status] || M("unknown")],
-        ["Versandstatus", dispatchLabels[challenge.dispatchStatus] || M("unknown")],
+        [M("dispatch_status"), dispatchLabels[challenge.dispatchStatus] || M("unknown")],
         [M("code_valid_until"), formatDate(challenge.expiresAt)],
         [M("remaining_code_attempts"), challenge.attemptsRemaining],
         ["Anfragezweck", challenge.purpose === "additional_device" ? M("additional_device") : "Erstregistrierung"]

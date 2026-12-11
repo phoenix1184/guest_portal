@@ -76,7 +76,7 @@ test(
     const transport: OtpEmailTransport = {
       async sendMail() {
         sendCalls += 1;
-        throw new Error("sendMail darf nicht aufgerufen werden.");
+        throw new Error("sendMail must not be called.");
       }
     };
 

@@ -38,11 +38,11 @@ function pageProtected(reply: { headers: Record<string, unknown>; body: string }
   for (const directive of ["default-src 'none'", "form-action 'self'", "frame-ancestors 'none'"]) assert.ok(csp.includes(directive), directive);
 }
 type State = { calls: number; lastToken: string | undefined; mode: 'ok' | 'unavailable' | 'unexpected' };
-async function withScan(run: (app: FastifyInstance, s: State) => Promise<void>): Promise<void> {
+async function withScan(run: (app: FastifyInstance, s: State) => Promise<void>, qrEnabled = true): Promise<void> {
   const s: State = { calls: 0, lastToken: undefined, mode: 'ok' };
   class Unavailable extends Error {}
   const modules: Record<string, unknown> = {
-    '../prod-src-config.js': { config: { guestWifiSsid: fixtureSsid, publicBaseUrl: origin, verifyPublicBaseUrl: verifyOrigin, qr: { pairingTtlMinutes: 2 } } },
+    '../prod-src-config.js': { config: { guestWifiSsid: fixtureSsid, publicBaseUrl: origin, verifyPublicBaseUrl: verifyOrigin, qr: { enabled: qrEnabled, pairingTtlMinutes: 2 } } },
     '../lib/prod-src-lib-qr-token-service.js': { QrTokenUnavailableError: Unavailable, async reserveQrAccessToken(value: string) {
       s.calls++; s.lastToken = value;
       if (s.mode === 'unavailable') throw new Unavailable();
@@ -65,6 +65,16 @@ async function withScan(run: (app: FastifyInstance, s: State) => Promise<void>):
     await run(app, s);
   } finally { await app.close(); }
 }
+test('QR scan: QR_ENABLED=false answers 503 for page and reserve without touching the token service', async () => {
+  await withScan(async (app, s) => {
+    const page = await app.inject({ method: 'GET', url: reserveUrl.replace(/\/reserve$/, '') });
+    assert.equal(page.statusCode, 503);
+    assert.match(page.body, /QR/);
+    const reserved = await post(app);
+    assert.equal(reserved.statusCode, 503);
+    assert.equal(s.calls, 0);
+  }, false);
+});
 function post(app: FastifyInstance, from = verifyOrigin, mediaType = 'text/plain') {
   return app.inject({ method: 'POST', url: reserveUrl, remoteAddress: '203.0.113.20', headers: { host: new URL(from).host, origin: from, 'sec-fetch-site': 'same-origin', 'content-type': mediaType }, payload: mediaType === 'application/json' ? '{}' : '' });
 }

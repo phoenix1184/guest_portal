@@ -51,7 +51,7 @@ function importFixture(options = {}) {
         const body = JSON.parse(init.body);
         assert.deepEqual(Object.keys(body).sort(), ['registrationId','requestId']); assert.equal(body.registrationId, 3);
         state.importJob = { id: '61', requestId: body.requestId, registrationId: 3, action: 'import_router', status: 'awaiting_confirmation', confirmed: false, canConfirm: true,
-          createdAt: state.time, expiresAt: state.time + 60000, digest: 'ab'.repeat(32), confirmationText: 'Registrierung #3 aus zwei Routerkonten importieren. Unbekannte Angaben bleiben unbekannt.',
+          createdAt: state.time, expiresAt: state.time + 60000, digest: 'ab'.repeat(32), confirmationText: 'Recreate registration #3 from two router accounts. Unknown details stay unknown.',
           deviceIds: [25,27], targets: names.map((username, index) => ({ username, routerId: index ? '*4' : '*3' })) };
         state.changePlan?.(state.importJob); if (state.holdPreview) await state.holdPreview;
       }

@@ -28,7 +28,7 @@ entry point. No `node_modules`, no npm, non-root user, read-only root filesystem
      alone on its own line, the last line `@<portal domain> #<code>` lets iOS and Android offer it
      for AutoFill. Reopening the portal on the same device goes straight to the code entry
      (recognised by its MAC address) instead of sending a new SMS.
-   - **QR code:** the host issues a QR code in the admin UI. The guest scans it with a second
+   - **QR code** (on by default, `QR_ENABLED=false` switches it off): the host issues a QR code in the admin UI. The guest scans it with a second
      device (for example a phone on mobile data), requests a pairing code there and enters that
      code on the device in the guest WLAN. Opening the QR link alone reserves nothing.
 3. Before activating, the portal checks the device on the router: the client IP and the MAC
@@ -62,7 +62,7 @@ removes old codes and sessions on its own.
   IP/MAC pair in the guest network. Rate limits and budgets per address, phone number, device and
   in total protect against guessing and message flooding. Codes are stored only as HMAC.
 - **SMS:** sent once per request; an unclear provider answer is never retried automatically.
-  Provider-neutral: built-in CM.com adapter, a generic webhook for any provider, or your own
+  Provider-neutral: built-in seven.io adapter, a generic webhook for any provider, or your own
   adapter ([app/docs/SMS_PROVIDERS.md](app/docs/SMS_PROVIDERS.md)).
 - **Browser:** no inline scripts. Both services send a Content Security Policy with
   `default-src 'none'`, `script-src 'self'` and `frame-ancestors 'none'`; pages and API
@@ -80,7 +80,7 @@ removes old codes and sessions on its own.
 - A MikroTik router with **RouterOS 7** (REST API enabled) and a configured Hotspot
 - An SMTP account for sending verification codes
 - A reverse proxy that terminates TLS (e.g. Traefik, Caddy, nginx)
-- PostgreSQL 17 (included in `compose.yaml`)
+- PostgreSQL 17 (included in `compose.yaml`; the schema also loads on PostgreSQL 19)
 
 ## Quick start
 
@@ -111,10 +111,28 @@ Required groups:
 - **Router:** `MIKROTIK_BASE_URL`, `MIKROTIK_USERNAME`, `MIKROTIK_PASSWORD`
 - **Database:** handled by `compose.yaml` (see below)
 
-Optional: SMS verification with a provider of your choice (`SMS_*`: built-in CM.com adapter, a generic
+Optional: SMS verification with a provider of your choice (`SMS_*`: built-in seven.io adapter, a generic
 webhook for any other provider, or your own adapter, see [app/docs/SMS_PROVIDERS.md](app/docs/SMS_PROVIDERS.md)),
 push notifications via Gotify (`GOTIFY_*`),
 limits and lifetimes of codes and access.
+
+### Verification methods: switch off or hide
+
+E-mail is always available. SMS and QR code can be switched on and off per installation:
+
+| Variable | Default | Effect |
+|---|---|---|
+| `SMS_ENABLED` | `false` | `true` turns SMS verification on (needs the `SMS_*` settings) |
+| `QR_ENABLED` | `true` | `false` turns QR pairing off |
+| `SMS_SHOW_WHEN_DISABLED` | `true` | `false` removes the SMS tab completely while SMS is off |
+| `QR_SHOW_WHEN_DISABLED` | `true` | `false` removes the QR tab completely while QR is off |
+
+A method that is **switched off but shown** keeps its tab with a "Disabled" badge; its fields and
+buttons are locked. A method that is **hidden** has no tab at all; if only e-mail is left, the
+tab bar disappears too. The server enforces the switch regardless of the page: `/qr/pair` and the
+QR scan pages (`/qr/<token>`) answer `503` while QR is off, and the SMS routes are not registered
+while SMS is off. The admin UI is not affected by `QR_ENABLED`; it can still issue QR codes (they
+simply cannot be redeemed until QR is switched on again).
 
 ### Reverse proxy and client IPs
 
@@ -175,7 +193,7 @@ The portal and the admin interface ship in **English (`en`)** and **German (`de`
   the page header overrides it and is remembered in the cookie `gp_lang` (also via `?lang=en`).
 - Verification e-mails use the language of the guest, the verification link keeps it.
 - `DEFAULT_LANGUAGE` (`en` | `de`) is only the fallback when the browser asks for none of the
-  supported languages. Without it the language of `DEFAULT_LOCALE` is used, otherwise German.
+  supported languages. Without it the language of `DEFAULT_LOCALE` is used, otherwise English.
   Operator notifications (Gotify) always use this default language.
 - `DEFAULT_LOCALE` formats dates for its own language (e.g. `de-CH`); other languages use the
   locale of their catalog.
@@ -246,6 +264,10 @@ cp app/inte/guest-portal.test.env.example app/inte/guest-portal.test.env   # the
 ```
 
 The database suite needs a PostgreSQL test database as described in that file.
+
+Many tests assert the texts of the German translation, so the test configuration uses a German locale
+(`DEFAULT_LOCALE=de-CH` in the template); the admin test stage sets `DEFAULT_LANGUAGE=de` itself. The
+English reference catalog and the key parity of both catalogs are checked separately.
 
 ### Browser end-to-end tests
 

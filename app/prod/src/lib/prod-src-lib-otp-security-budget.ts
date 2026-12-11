@@ -46,8 +46,8 @@ export function sendBudgets(
     { key: budgetKey(secret, 'send-mac-minute', [mac]), maximum: 1, seconds: 60 },
     { key: budgetKey(secret, 'send-email-hour', [email]), maximum: 5, seconds: 3600 },
     { key: budgetKey(secret, 'send-mac-hour', [mac]), maximum: 5, seconds: 3600 },
-    { key: budgetKey(secret, 'send-global-hour', []), maximum: limits.maxPerHour, seconds: 3600, alert: 'E-Mail-Codes pro Stunde' },
-    { key: budgetKey(secret, 'send-global-day', []), maximum: limits.maxPerDay, seconds: 86400, alert: 'E-Mail-Codes pro Tag' }
+    { key: budgetKey(secret, 'send-global-hour', []), maximum: limits.maxPerHour, seconds: 3600, alert: 'email-hour' },
+    { key: budgetKey(secret, 'send-global-day', []), maximum: limits.maxPerDay, seconds: 86400, alert: 'email-day' }
   ];
 }
 

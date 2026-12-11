@@ -7,7 +7,7 @@ import {
 
 const now = new Date("2026-08-29T10:00:00.000Z");
 
-test("lässt nicht abgelaufene verfügbare QR-Tokens aktiv", () => {
+test("keeps non-expired available QR tokens active", () => {
   assert.equal(
     shouldExpireQrToken(
       {
@@ -21,7 +21,7 @@ test("lässt nicht abgelaufene verfügbare QR-Tokens aktiv", () => {
   );
 });
 
-test("lässt verfügbare QR-Tokens genau am Ablaufzeitpunkt ablaufen", () => {
+test("expires available QR tokens exactly at the expiry time", () => {
   assert.equal(
     shouldExpireQrToken(
       {
@@ -35,7 +35,7 @@ test("lässt verfügbare QR-Tokens genau am Ablaufzeitpunkt ablaufen", () => {
   );
 });
 
-test("lässt reservierte QR-Tokens über ihr Pairing-Fenster ablaufen", () => {
+test("expires reserved QR tokens through their pairing window", () => {
   assert.equal(
     shouldExpireQrToken(
       {
@@ -49,7 +49,7 @@ test("lässt reservierte QR-Tokens über ihr Pairing-Fenster ablaufen", () => {
   );
 });
 
-test("lässt reservierte QR-Tokens vor Ende des Pairing-Fensters aktiv", () => {
+test("keeps reserved QR tokens active before the pairing window ends", () => {
   assert.equal(
     shouldExpireQrToken(
       {
@@ -63,7 +63,7 @@ test("lässt reservierte QR-Tokens vor Ende des Pairing-Fensters aktiv", () => {
   );
 });
 
-test("läuft terminale QR-Token-Zustände nicht erneut ab", () => {
+test("does not expire terminal QR token states again", () => {
   for (const status of [
     "consumed",
     "expired",

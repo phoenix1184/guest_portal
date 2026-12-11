@@ -254,7 +254,7 @@ export function registerGodmodeRoutes(app: FastifyInstance, options: {
     scope.get<{ Querystring: { id?: string } }>(cleanupEndpoint, async (request, reply) => {
       const actor = cleanupActor(request);
       if (!actor) return reply.code(403).send({ error: t("msg.superadmin_unlock_required") });
-      if (request.query.id !== undefined && !uuid(request.query.id)) return reply.code(400).send({ error: "Ungueltige Auftrags-ID." });
+      if (request.query.id !== undefined && !uuid(request.query.id)) return reply.code(400).send({ error: t("msg.invalid_job_id") });
       try { return { job: publicCleanupJob(await cleanupJob(actor, request.query.id)) }; }
       catch { return reply.code(503).send(cleanupUnavailable); }
     });
@@ -423,7 +423,7 @@ export function registerGodmodeRoutes(app: FastifyInstance, options: {
       return { id: row.id, registrationId: Number(row.target_id), status, confirmed: row.action === 'guest_authoritative_deletion_confirmed', requestedAt: row.occurred_at,
         expiresAt: data.expiresAt ?? null, digest: data.planDigest ?? null, canConfirm: row.batch_owned !== true && canConfirm,
         requiresTakeover: data.requiresTakeover !== false,
-        confirmationText: "REGISTRIERUNG " + row.target_id + " ENDGÜLTIG LÖSCHEN",
+        confirmationText: "DELETE REGISTRATION " + row.target_id + " PERMANENTLY",
         deviceIds: Array.isArray(data.deviceIds) ? data.deviceIds : [],
         preview: canConfirm ? data.entries : null, result: row.completion ?? null, errorCode: data.errorCode ?? null };
     }
@@ -446,7 +446,7 @@ export function registerGodmodeRoutes(app: FastifyInstance, options: {
       if (JSON.stringify(ids) !== JSON.stringify(data.registrationIds) || !Array.isArray(data.childIds) || data.childIds.length !== ids.length || !data.childIds.every(authorityId) || new Set(data.childIds).size !== ids.length || !Array.isArray(data.bindings) || data.bindings.length !== ids.length) throw new AuthorityConflict(t("msg.invalid_batch_target_binding"));
       for (let index=0; index<ids.length; index++) { const b=data.bindings[index]; if (!b || b.id!==data.childIds[index] || b.registrationId!==ids[index] || !/^[a-f0-9]{64}$/.test(b.digest) || !/^[a-f0-9]{64}$/.test(b.databaseDigest)) throw new AuthorityConflict(t("msg.invalid_batch_checksum")); }
       const digest = createHash('sha256').update(JSON.stringify([1,actor,data.requestId,ids,data.bindings.map(b => [b.id,b.registrationId,b.digest,b.databaseDigest])])).digest('hex');
-      const confirmationText = 'DATENBANK UND ROUTER FÜR REGISTRIERUNGEN ' + ids.join(', ') + ' ENDGÜLTIG LÖSCHEN';
+      const confirmationText = 'DELETE DATABASE AND ROUTER FOR REGISTRATIONS ' + ids.join(', ') + ' PERMANENTLY';
       if (data.state==='confirmed' && (data.digest!==digest || data.confirmationText!==confirmationText)) throw new AuthorityConflict(t("msg.confirmation_binding_damaged"));
       const jobs = [];
       for (const b of data.bindings) {
@@ -507,7 +507,7 @@ export function registerGodmodeRoutes(app: FastifyInstance, options: {
           if (changed.rows.length!==batch.data.childIds.length) throw new AuthorityConflict(t("msg.batch_cancellation_not_confirmed"));
         } else for (const b of batch.data.bindings) {
           if (await authorityDatabaseDigest(client,b.registrationId)!==b.databaseDigest) throw new AuthorityConflict(t("msg.guest_data_changed_since_preview"));
-          await authorityConfirm(client,actor,b.id,b.registrationId,b.digest,'REGISTRIERUNG '+b.registrationId+' ENDGÜLTIG LÖSCHEN');
+          await authorityConfirm(client,actor,b.id,b.registrationId,b.digest,'DELETE REGISTRATION '+b.registrationId+' PERMANENTLY');
         }
         const saved=await client.query("UPDATE public.admin_audit_log SET metadata_json=metadata_json||jsonb_build_object('state',$3::text,'digest',$4::text,'confirmationText',$5::text) WHERE id=$1::bigint AND actor_id=$2 AND action=$6 AND metadata_json->>'state'='preview' RETURNING id",[batch.view.id,actor,phase==='cancel' ? 'cancelled' : 'confirmed',batch.view.digest,batch.view.confirmationText,deletionBatchAction]);
         if (saved.rows.length!==1) throw new AuthorityConflict(t("msg.batch_confirmation_not_confirmed"));
@@ -637,7 +637,7 @@ export function registerGodmodeRoutes(app: FastifyInstance, options: {
       const body = cleanupBody(request.body, ["id", "registrationId", "digest", "confirmationText", "confirmed"]);
       if (!body || !authorityId(body.id) || !registrationId(body.registrationId) || body.confirmed !== true ||
           typeof body.digest !== 'string' || !/^[a-f0-9]{64}$/.test(body.digest) ||
-          body.confirmationText !== "REGISTRIERUNG " + body.registrationId + " ENDGÜLTIG LÖSCHEN") return reply.code(400).send({ error: t("msg.exact_confirmation_entire_registration_its_preview") });
+          body.confirmationText !== "DELETE REGISTRATION " + body.registrationId + " PERMANENTLY") return reply.code(400).send({ error: t("msg.exact_confirmation_entire_registration_its_preview") });
       const id = body.id, targetId = body.registrationId, digest = body.digest, confirmationText = body.confirmationText;
       try {
         const batchOwner = await cleanupQuery("SELECT 1 FROM public.admin_audit_log WHERE action='guest_authoritative_deletion_batch_preview' AND target_type='guest_deletion_batch' AND metadata_json->'childIds' @> jsonb_build_array($1::text) LIMIT 1",[id]);

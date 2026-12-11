@@ -18,7 +18,7 @@ async function fixture(t: TestContext) {
   return root;
 }
 
-test("nur die festen Namen logo und favicon sind erlaubt", () => {
+test("only the fixed names logo and favicon are allowed", () => {
   assert.equal(isBrandingAssetName("logo"), true);
   assert.equal(isBrandingAssetName("favicon"), true);
   for (const name of ["custom.css", "../logo", "logo.png", "LOGO", "", undefined]) {
@@ -26,7 +26,7 @@ test("nur die festen Namen logo und favicon sind erlaubt", () => {
   }
 });
 
-test("laedt Logo und Favicon mit passendem Content-Type, SVG vor PNG", async t => {
+test("loads logo and favicon with the matching content type, SVG before PNG", async t => {
   const root = await fixture(t);
   assert.equal(await loadBrandingAsset(root, "logo"), null);
   assert.equal(await hasBrandingAsset(root, "logo"), false);
@@ -44,7 +44,7 @@ test("laedt Logo und Favicon mit passendem Content-Type, SVG vor PNG", async t =
   assert.equal(brandingAssetHeaders({ body: Buffer.from("x"), contentType: "image/png" })["Content-Security-Policy"], undefined);
 });
 
-test("ignoriert leere, zu grosse, Verzeichnis- und Symlink-Eintraege", async t => {
+test("ignores empty, oversized, directory and symlink entries", async t => {
   const root = await fixture(t);
   await writeFile(path.join(root, "logo.svg"), "");
   await mkdir(path.join(root, "logo.png"));
@@ -57,7 +57,7 @@ test("ignoriert leere, zu grosse, Verzeichnis- und Symlink-Eintraege", async t =
   assert.equal(await loadBrandingAsset(path.join(root, "fehlt"), "logo"), null);
 });
 
-test("Platzhalter werden ersetzt oder ohne Bilder entfernt", () => {
+test("placeholders are replaced or removed when there are no images", () => {
   const html = "<head><!-- branding:favicon --></head><header><!-- branding:logo --></header>";
   assert.equal(applyBrandingMarkers(html, { logo: false, favicon: false }), "<head></head><header></header>");
   const branded = applyBrandingMarkers(html, { logo: true, favicon: true });

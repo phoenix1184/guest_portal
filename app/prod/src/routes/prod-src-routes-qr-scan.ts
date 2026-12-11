@@ -152,6 +152,7 @@ export async function qrScanRoutes(app: FastifyInstance) {
   // GET and its automatic HEAD variant never reserve or consume a token.
   app.get<{ Params: { token?: string } }>("/qr/:token", async (request, reply) => {
     setQrPageHeaders(reply);
+    if (!config.qr.enabled) return reply.status(503).type("text/html").send(invalidQrPage());
     const raw = request.params?.token;
     if (typeof raw !== "string" || !qrTokenPattern.test(raw)) {
       return reply.status(404).type("text/html").send(invalidQrPage());
@@ -172,6 +173,7 @@ export async function qrScanRoutes(app: FastifyInstance) {
     "/qr/:token/reserve",
     async (request, reply) => {
       setQrPageHeaders(reply);
+      if (!config.qr.enabled) return reply.status(503).type("text/html").send(invalidQrPage());
 
       const token = request.params.token?.trim();
 

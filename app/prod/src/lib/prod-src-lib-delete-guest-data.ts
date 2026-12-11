@@ -30,7 +30,7 @@ async function assertAuthoritativeDeletion(
       AND a.metadata_json->>'claimFingerprint'=$6
       AND a.metadata_json->>'executionState'='router_absence_confirmed'
       AND a.metadata_json->>'scope'='registration_and_router'
-      AND a.metadata_json->>'confirmationText'=('REGISTRIERUNG '||$1::text||' ENDGÜLTIG LÖSCHEN')
+      AND a.metadata_json->>'confirmationText'=('DELETE REGISTRATION '||$1::text||' PERMANENTLY')
       AND a.metadata_json->>'planDigest' ~ '^[a-f0-9]{64}$'
       AND (a.metadata_json->>'routerVerifiedAt')::timestamptz
         BETWEEN clock_timestamp()-interval '30 seconds' AND clock_timestamp()

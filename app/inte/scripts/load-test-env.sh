@@ -12,29 +12,29 @@ fi
 TEST_ENV_FILE=$1
 
 if [ ! -f "$TEST_ENV_FILE" ]; then
-  printf 'Fehler: Test-Env-Datei ist keine reguläre Datei: %s\n' \
+  printf 'Error: test env file is not a regular file: %s\n' \
     "$TEST_ENV_FILE" >&2
   return 1 2>/dev/null || exit 1
 fi
 
 if [ ! -r "$TEST_ENV_FILE" ]; then
-  printf 'Fehler: Test-Env-Datei ist nicht lesbar: %s\n' \
+  printf 'Error: test env file is not readable: %s\n' \
     "$TEST_ENV_FILE" >&2
   return 1 2>/dev/null || exit 1
 fi
 
 if [ -n "${APP_ENV+x}" ]; then
   printf '%s\n' \
-    'Fehler: APP_ENV darf vor dem Testlauf nicht gesetzt sein.' \
-    'APP_ENV=test wird ausschließlich vom Test-Runner an kontrollierte Child-Prozesse übergeben.' \
+    'Error: APP_ENV must not be set before the test run.' \
+    'APP_ENV=test is passed only by the test runner to controlled child processes.' \
     >&2
   return 1 2>/dev/null || exit 1
 fi
 
 if [ -n "${POSTGRES_PASSWORD+x}" ]; then
   printf '%s\n' \
-    'Fehler: POSTGRES_PASSWORD darf vor dem Testlauf nicht gesetzt sein.' \
-    'Im Testmodus ist ausschließlich ein read-only gemountetes Testsecret zulässig.' \
+    'Error: POSTGRES_PASSWORD must not be set before the test run.' \
+    'In test mode only a read-only mounted test secret is allowed.' \
     >&2
   return 1 2>/dev/null || exit 1
 fi
@@ -109,27 +109,27 @@ while IFS= read -r raw_line || [ -n "$raw_line" ]; do
       name=$(trim_horizontal_whitespace "$name")
       ;;
     *)
-      printf 'Fehler: Ungültige Zeile %s in Test-Env-Datei: NAME=WERT erwartet.\n' \
+      printf 'Error: Invalid line %s in test env file: NAME=VALUE expected.\n' \
         "$line_number" >&2
       return 1 2>/dev/null || exit 1
       ;;
   esac
 
   if ! is_valid_name "$name"; then
-    printf 'Fehler: Ungültiger Variablenname in Zeile %s: %s\n' \
+    printf 'Error: Invalid variable name in line %s: %s\n' \
       "$line_number" "$name" >&2
     return 1 2>/dev/null || exit 1
   fi
 
   if has_seen_name "$name"; then
-    printf 'Fehler: Variable %s ist in der Test-Env-Datei mehrfach definiert (Zeile %s).\n' \
+    printf 'Error: Variable %s is defined more than once in the test env file (line %s).\n' \
       "$name" "$line_number" >&2
     return 1 2>/dev/null || exit 1
   fi
 
   case "$name" in
     APP_ENV|POSTGRES_PASSWORD)
-      printf 'Fehler: %s darf in der Test-Env-Datei nicht definiert sein (Zeile %s).\n' \
+      printf 'Error: %s must not be defined in the test env file (line %s).\n' \
         "$name" "$line_number" >&2
       return 1 2>/dev/null || exit 1
       ;;
@@ -145,7 +145,7 @@ while IFS= read -r raw_line || [ -n "$raw_line" ]; do
       value=${value%\'}
       ;;
     *\"*|*\'*)
-      printf 'Fehler: Nicht unterstützte oder ungeschlossene Anführungszeichen im Wert von %s (Zeile %s).\n' \
+      printf 'Error: Unsupported or unclosed quotes in the value of %s (line %s).\n' \
         "$name" "$line_number" >&2
       return 1 2>/dev/null || exit 1
       ;;

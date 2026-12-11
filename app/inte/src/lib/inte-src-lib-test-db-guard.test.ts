@@ -18,7 +18,7 @@ function createTestEnvironment(
   };
 }
 
-test("akzeptiert ausschließlich die konfigurierte Testdatenbank", () => {
+test("accepts only the configured test database", () => {
   const environment = createTestEnvironment();
 
   assert.equal(
@@ -31,7 +31,7 @@ test("akzeptiert ausschließlich die konfigurierte Testdatenbank", () => {
   );
 });
 
-test("lehnt unerwartete Datenbanknamen ab", () => {
+test("rejects unexpected database names", () => {
   const environment = createTestEnvironment();
 
   for (const databaseName of [
@@ -50,7 +50,7 @@ test("lehnt unerwartete Datenbanknamen ab", () => {
   }
 });
 
-test("lehnt eine fehlerhafte Testdatenbank-Konfiguration ab", () => {
+test("rejects a faulty test database configuration", () => {
   assert.throws(
     () =>
       assertTestDatabase(

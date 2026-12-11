@@ -1,11 +1,6 @@
 /**
- * Vorbereitende Read-only-Admin-Route.
- *
- * Nicht in der öffentlichen Gästeportal-App registrieren.
- * Erst über einen separaten Admin-Host mit Authentik ForwardAuth
- * als /api/admin/* bereitstellen.
- *
- * Enthält personenbezogene und interne Infrastrukturmetadaten.
+ * Activation chain: creates the hotspot user on the router and logs the device in.
+ * Called by the verification routes and workers; it registers no HTTP route itself.
  */
 import type {
   FastifyBaseLogger,

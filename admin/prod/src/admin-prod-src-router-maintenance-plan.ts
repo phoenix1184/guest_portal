@@ -105,10 +105,10 @@ export function buildMaintenancePlan(input: {
   const stateDigest = hash([db.registrationId, db.version, db.status, db.revoked, db.expiresAt,
     devices.map(device => [device.id, device.username, device.routerId, device.expectedPresent, device.profile, device.credentialsAvailable]), routerState]);
   const confirmationText = action === 'delete_database'
-    ? 'Registrierung #' + db.registrationId + ' mit ' + devices.length + ' Gerät(en) nur aus der Datenbank löschen? Routerzugänge bleiben bestehen. Die automatische Ablaufbereinigung über diese Registrierung entfällt.'
+    ? 'Delete registration #' + db.registrationId + ' with ' + devices.length + ' device(s) from the database only? Router accounts remain. Automatic expiry cleanup for this registration no longer applies.'
     : action === 'adopt_router'
-      ? effects.length + ' geprüfte Router-ID(s) für Registrierung #' + db.registrationId + ' in der Datenbank übernehmen? Der Router bleibt unverändert.'
-      : effects.length + ' fehlende Routerkonten für Registrierung #' + db.registrationId + ' aus den gespeicherten Zugangsdaten wiederherstellen? Die bisherige Ablaufzeit bleibt bestehen.';
+      ? 'Adopt ' + effects.length + ' verified router ID(s) for registration #' + db.registrationId + ' into the database? The router stays unchanged.'
+      : 'Restore ' + effects.length + ' missing router account(s) for registration #' + db.registrationId + ' from the stored credentials? The previous expiry time stays unchanged.';
   const body: Omit<MaintenancePlan, 'digest'> = {
     version: 1, action, actor, registrationId: db.registrationId, databaseVersion: db.version,
     createdAt: now, expiresAt: Math.min(checkedAt + 120000, action === 'delete_database' ? checkedAt + 120000 : db.expiresAt!),

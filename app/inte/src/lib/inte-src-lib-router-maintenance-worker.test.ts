@@ -13,7 +13,7 @@ type Row = { id: string; actor_type: string; actor_id: string; target_type: stri
 let buildPlan: (input: Record<string, unknown>) => Plan;
 before(async () => {
   const url = new URL('../../../../admin-test-artifacts/admin-prod-src-router-maintenance-plan.js', import.meta.url);
-  assert.equal(createHash('sha256').update(await readFile(url)).digest('hex'), '7bf9ae47a3c7adeb1314fc3f4b58f9fd9e7aef6b74a4d43ffc0af1ef700a70b0');
+  assert.equal(createHash('sha256').update(await readFile(url)).digest('hex'), '5cc4615211d071bb182ec9241932a61af8a2246908de53966467cb0aeb5367f4');
   const module = await import(url.href); assert.equal(typeof module.buildMaintenancePlan, 'function'); buildPlan = module.buildMaintenancePlan;
 });
 function receipt(context: Context): Receipt {

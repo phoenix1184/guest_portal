@@ -1,0 +1,44 @@
+{
+  "/": {
+    "sha256": "84fd000126968900c624058ecb32d4055bc160f13978ed422c9923eed5300ce5",
+    "bytes": 26473,
+    "etag": null,
+    "contentType": "text/html; charset=utf-8"
+  },
+  "/?lang=en": {
+    "sha256": "27ded38d2ea8fdddcf83fe8d1b11514d1ef7614b06b3ed4cf37b52cdd89d5a35",
+    "bytes": 25965,
+    "etag": null,
+    "contentType": "text/html; charset=utf-8"
+  },
+  "/admin.js": {
+    "sha256": "1993ab2d551080b8dfe5fa9f879fb865a2667ee98a61260b63f9217c36f4d93c",
+    "bytes": 283773,
+    "etag": "\"GZOrLVUQgLjf5fqfh5-4ZaJmfumKYSYL\"",
+    "contentType": "application/javascript; charset=utf-8"
+  },
+  "/admin.css": {
+    "sha256": "c670864e63339d4b15da4740579ddf1eaeb2f73689c652ccb1c7c48496b51b25",
+    "bytes": 4828,
+    "etag": null,
+    "contentType": "text/css; charset=utf-8"
+  },
+  "/admin-holiday.js": {
+    "sha256": "4ed95eb69109d047c7863ec8743a1f392228633415d9119afdc68473a3efc7d1",
+    "bytes": 4942,
+    "etag": "\"TtletpEJ0EfHhj7IdDofOSIoYzQV2RGa\"",
+    "contentType": "application/javascript; charset=utf-8"
+  },
+  "/admin-runtime-config.js": {
+    "sha256": "3f31d621368bc0812910a1ca546d951925744d39a6a19606a4d56063ce31293a",
+    "bytes": 53608,
+    "etag": null,
+    "contentType": "application/javascript; charset=utf-8"
+  },
+  "/healthz": {
+    "sha256": "a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+    "bytes": 15,
+    "etag": null,
+    "contentType": "application/json; charset=utf-8"
+  }
+}

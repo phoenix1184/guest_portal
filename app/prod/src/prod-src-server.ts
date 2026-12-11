@@ -168,7 +168,7 @@ try {
   "Guest proxy configuration");
 } catch { /* Diagnostic startup logging is non-critical. */ }
 
-// ✅ Security-Härtung: Globale Sicherheits-Header (X-Frame-Options: DENY, X-Content-Type-Options: nosniff, etc.)
+// Security hardening: global security headers (X-Frame-Options: DENY, X-Content-Type-Options: nosniff, etc.)
 let startupPhase = "plugin_registration";
 try {
 await app.register(fastifyHelmet, {
@@ -189,7 +189,7 @@ await app.register(fastifyHelmet, {
   }
 });
 
-// ✅ Security-Härtung: Rate-Limiting gegen DoS & Brute-Force
+// Security hardening: rate limiting against DoS and brute force
 await app.register(fastifyRateLimit, {
   max: 60,
   timeWindow: "1 minute"
@@ -207,7 +207,7 @@ app.get("/portal-runtime-config.js", async (_request, reply) => {
   return reply
     .type("application/javascript; charset=utf-8")
     .send(
-      runtimeConfigScript("GUEST_PORTAL_CONFIG", { guestWifiSsid: config.guestWifiSsid, emailCodeLength: config.otp.length, qrCodeLength: config.qr.pairingCodeLength, smsEnabled: config.sms.enabled, smsCodeLength: config.sms.enabled ? config.sms.otpLength : 6, smsResendCooldownSeconds: config.sms.enabled ? config.sms.resendCooldownSeconds : 60 })
+      runtimeConfigScript("GUEST_PORTAL_CONFIG", { guestWifiSsid: config.guestWifiSsid, emailCodeLength: config.otp.length, qrCodeLength: config.qr.pairingCodeLength, qrEnabled: config.qr.enabled, showQr: config.qr.enabled || config.ui.qrShowWhenDisabled, showSms: config.sms.enabled || config.ui.smsShowWhenDisabled, smsEnabled: config.sms.enabled, smsCodeLength: config.sms.enabled ? config.sms.otpLength : 6, smsResendCooldownSeconds: config.sms.enabled ? config.sms.resendCooldownSeconds : 60 })
     );
 });
 

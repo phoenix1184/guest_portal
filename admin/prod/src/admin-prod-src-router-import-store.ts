@@ -14,10 +14,10 @@ function checkActor(actor: string) {
   if (typeof actor !== 'string' || !actor.trim() || actor.trim() !== actor || actor.length > 256 || actor.startsWith('system:') || /[\x00-\x1f\x7f]/.test(actor)) fail('ROUTER_IMPORT_ACTOR_INVALID');
 }
 function confirmation(registrationId: number, count: number) {
-  return 'Registrierung #' + registrationId + ' aus ' + count + ' Routerkonto/Konten neu in der Datenbank anlegen? Der Router bleibt unverändert. Nicht verfügbare Gastangaben und der ursprüngliche Zugangsbeginn bleiben unbekannt. Gültige Endzeit-Marker gp-expiry-v1 werden unverändert übernommen. Nur ohne Endzeit-Marker gelten 24 Stunden ab Importzeitpunkt mit anschliessender Ablaufbereinigung. Abgelaufene oder widersprüchliche Endzeitangaben brechen den Import ab. Freigeschaltete Routerkonten werden als aktive Zugänge übernommen; gesperrte bleiben gesperrt.';
+  return 'Recreate registration #' + registrationId + ' from ' + count + ' router account(s) in the database? The router stays unchanged. Unavailable guest details and the original access start remain unknown. Valid expiry markers gp-expiry-v1 are taken over unchanged. Only without an expiry marker, 24 hours from the time of import apply, followed by expiry cleanup. Expired or contradictory expiry data abort the import. Enabled router accounts are taken over as active access; disabled ones stay disabled.';
 }
 function legacyFallbackConfirmation(registrationId: number, count: number) {
-  return 'Registrierung #' + registrationId + ' aus ' + count + ' Routerkonto/Konten neu in der Datenbank anlegen? Der Router bleibt unverändert. Nicht verfügbare Gastangaben bleiben unbekannt. Für diesen Import sind Zugangsbeginn und Ablaufzeit unbekannt: Es gelten 24 Stunden ab Importzeitpunkt mit anschliessender Ablaufbereinigung. Freigeschaltete Routerkonten werden als aktive Zugänge übernommen; gesperrte bleiben gesperrt.';
+  return 'Recreate registration #' + registrationId + ' from ' + count + ' router account(s) in the database? The router stays unchanged. Unavailable guest details remain unknown. For this import, access start and expiry time are unknown: 24 hours from the time of import apply, followed by expiry cleanup. Enabled router accounts are taken over as active access; disabled ones stay disabled.';
 }
 export function sealRouterImportPlan(plan: Omit<RouterImportPlan, 'digest'>): string {
   return createHash('sha256').update(JSON.stringify([plan.version, plan.actor, plan.registrationId, plan.targets.map(target => ({ username: target.username, routerId: target.routerId })), plan.createdAt, plan.expiresAt, plan.confirmationText])).digest('hex');
@@ -61,7 +61,7 @@ function importValidationIssues(row: Row, actor: string): ImportValidationIssue[
     if (typeof target.username === 'string') names.add(target.username);
     if (typeof target.routerId === 'string') ids.add(target.routerId);
   }
-  const texts = registration && targets ? [confirmation(plan.registrationId as number, targets.length), legacyFallbackConfirmation(plan.registrationId as number, targets.length), 'Registrierung #' + plan.registrationId + ' aus ' + targets.length + ' Routerkonto/Konten neu in der Datenbank anlegen? Der Router bleibt unverändert. Nicht verfügbare Gastangaben, Zugangsbeginn und Ablaufzeit bleiben unbekannt.'] : [];
+  const texts = registration && targets ? [confirmation(plan.registrationId as number, targets.length), legacyFallbackConfirmation(plan.registrationId as number, targets.length), 'Recreate registration #' + plan.registrationId + ' from ' + targets.length + ' router account(s) in the database? The router stays unchanged. Unavailable guest details, access start and expiry time remain unknown.'] : [];
   check(typeof plan.confirmationText === 'string' && texts.includes(plan.confirmationText), 'confirmation_text', 'plan.confirmationText', 'supported exact confirmation text', plan.confirmationText);
   check(typeof plan.digest === 'string' && /^[a-f0-9]{64}$/.test(plan.digest), 'digest_format', 'plan.digest', 'lowercase SHA-256 hex', plan.digest);
   if (!issues.length) check(sealRouterImportPlan(plan as unknown as RouterImportPlan) === plan.digest, 'digest_mismatch', 'plan.digest', 'digest matching canonical stored plan', plan.digest);
@@ -81,7 +81,7 @@ function validate(row: Row, actor: string): Row {
         devices.has(Number(match[2])) || names.has(target.username) || ids.has(target.routerId)) fail('ROUTER_IMPORT_STORED_JOB_INVALID');
     devices.add(Number(match[2])); names.add(target.username); ids.add(target.routerId);
   }
-  if (![confirmation(plan.registrationId, plan.targets.length), legacyFallbackConfirmation(plan.registrationId, plan.targets.length), 'Registrierung #' + plan.registrationId + ' aus ' + plan.targets.length + ' Routerkonto/Konten neu in der Datenbank anlegen? Der Router bleibt unverändert. Nicht verfügbare Gastangaben, Zugangsbeginn und Ablaufzeit bleiben unbekannt.'].includes(plan.confirmationText) || sealRouterImportPlan(plan) !== plan.digest ||
+  if (![confirmation(plan.registrationId, plan.targets.length), legacyFallbackConfirmation(plan.registrationId, plan.targets.length), 'Recreate registration #' + plan.registrationId + ' from ' + plan.targets.length + ' router account(s) in the database? The router stays unchanged. Unavailable guest details, access start and expiry time remain unknown.'].includes(plan.confirmationText) || sealRouterImportPlan(plan) !== plan.digest ||
       row.action === 'router_import_preview' && !['awaiting_confirmation','expired','cancelled'].includes(data.state) ||
       row.action === 'router_import_confirmed' && data.state === 'awaiting_confirmation') fail('ROUTER_IMPORT_STORED_JOB_INVALID');
   return row;
@@ -182,7 +182,7 @@ export function createRouterImportStore(options: { pool: Pick<Pool, 'connect'>; 
     }
     if (data.state === 'confirmed' && children.some(child => child.action !== 'router_import_confirmed') || data.state !== 'confirmed' && children.some(child => child.action !== 'router_import_preview') || data.state === 'cancelled' && children.some(child => child.metadata_json.state !== 'cancelled')) fail('ROUTER_IMPORT_STORED_JOB_INVALID');
     const digest = createHash('sha256').update(JSON.stringify([1, actor, data.requestId, registrationIds, children.map(child => [child.id, child.metadata_json.plan.digest])])).digest('hex');
-    const confirmationText = 'ROUTERIMPORT FÜR REGISTRIERUNGEN ' + registrationIds.join(', ') + ' BESTÄTIGEN';
+    const confirmationText = 'ROUTER IMPORT FOR REGISTRATIONS ' + registrationIds.join(', ') + ' CONFIRM';
     if (data.state === 'confirmed' && (data.digest !== digest || data.confirmationText !== confirmationText)) fail('ROUTER_IMPORT_STORED_JOB_INVALID');
     const view = { id: row.id as string, requestId: data.requestId as string, action: 'import_router' as const, registrationIds, digest, confirmationText, confirmed: data.state === 'confirmed', canConfirm: options.executionEnabled === true && data.state === 'preview' && children.every(child => child.metadata_json.state === 'awaiting_confirmation' && child.metadata_json.plan.createdAt <= now() && child.metadata_json.plan.expiresAt > now()), jobs: children.map(publicJob) };
     return { row, data, children, view };

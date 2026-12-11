@@ -29,10 +29,10 @@ export function normalizeLanguage(value: unknown): Language | null {
   return (SUPPORTED_LANGUAGES as string[]).includes(base) ? (base as Language) : null;
 }
 
-/** Fallback language of the installation: DEFAULT_LANGUAGE, else derived from DEFAULT_LOCALE, else German. */
+/** Fallback language of the installation: DEFAULT_LANGUAGE, else derived from DEFAULT_LOCALE, else English. */
 export function defaultLanguage(): Language {
   return normalizeLanguage(process.env.DEFAULT_LANGUAGE) ??
-    normalizeLanguage(process.env.DEFAULT_LOCALE) ?? "de";
+    normalizeLanguage(process.env.DEFAULT_LOCALE) ?? "en";
 }
 
 /** Best supported language from an Accept-Language header (RFC 9110 q-values). */

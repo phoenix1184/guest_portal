@@ -25,7 +25,7 @@ test('Cleanup batch plan: complete preview binds every target and uses the earli
   assert.equal(result.action,'delete_router'); assert.equal(result.schemaVersion,1);
   assert.deepEqual(result.targets,input.targets); assert.equal(result.items.length,2);
   assert.equal(result.expiresAt,at+60000); assert.match(result.digest,/^[a-f0-9]{64}$/);
-  assert.equal(result.confirmationText,'NUR ROUTER LÖSCHEN: 2 ZIELE; PRÜFSUMME ' + result.digest);
+  assert.equal(result.confirmationText,'DELETE ROUTER ONLY: 2 TARGETS; CHECKSUM ' + result.digest);
   assert.deepEqual(result.items.map(item => item.jobId),input.jobs.map(job => job.id));
 });
 test('Cleanup batch plan: target, job and entry ordering do not change the plan', () => {
