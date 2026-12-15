@@ -10,6 +10,8 @@ import { registerAccessExtensionRoutes } from "./admin-prod-src-access-extension
 import { holidayApprovalBrowserScript, holidayApprovalPageBody, registerHolidayApprovalRoutes } from "./admin-prod-src-holiday-approval.js";
 import { dashboardBrowserScript, dashboardHtml } from "./admin-prod-src-views.js";
 import { readApiToken, registerReadApi } from "./admin-prod-src-read-api.js";
+import { qrDisplayToken, registerQrDisplay } from "./admin-prod-src-qr-display.js";
+import { getLifecycleByTokenId, issueQr } from "./admin-prod-src-qr-service.js";
 import { registerGuestRoutes } from "./admin-prod-src-guest-routes.js";
 import { registerAdminAuthGuard } from "./admin-prod-src-auth-guard.js";
 import { registerGodmodeRoutes } from "./admin-prod-src-godmode-routes.js";
@@ -303,6 +305,14 @@ app.get("/admin.js", async (request, reply) => sendBrowserScript(request, reply,
 
 registerGuestRoutes(app);
 registerReadApi(app, pool, readApiToken());
+registerQrDisplay(app, { issue: issueQr, lifecycle: getLifecycleByTokenId }, {
+  token: qrDisplayToken(),
+  publicBaseUrl: config.qr.publicBaseUrl,
+  adminOrigin: process.env.ADMIN_PUBLIC_ORIGIN?.trim(),
+  frameAncestors: process.env.QR_DISPLAY_FRAME_ANCESTORS?.trim() || "'none'",
+  hostGuestName: "Homeassistant", wifiSsid: process.env.GUEST_WIFI_SSID?.trim() || "",
+  ttlMinutes: config.qr.tokenTtlMinutes
+});
 
 app.setErrorHandler((error, request, reply) => {
   if (

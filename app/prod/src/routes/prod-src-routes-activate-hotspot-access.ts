@@ -2,10 +2,7 @@
  * Activation chain: creates the hotspot user on the router and logs the device in.
  * Called by the verification routes and workers; it registers no HTTP route itself.
  */
-import type {
-  FastifyBaseLogger,
-  FastifyInstance
-} from "fastify";
+import type { FastifyBaseLogger } from "fastify";
 import { randomUUID } from "node:crypto";
 
 import { config } from "../prod-src-config.js";
@@ -27,10 +24,6 @@ import {
   sendGuestActivationNotification
 } from "../lib/prod-src-lib-gotify.js";
 import { t } from "../lib/prod-src-lib-i18n.js";
-
-type ActivateHotspotAccessBody = {
-  registrationId?: number;
-};
 
 type RegistrationDevice = {
   id: number;
@@ -590,45 +583,4 @@ export async function activateAndLoginHotspotAccess(
     startsAt: hotspot.startsAt,
     endsAt: hotspot.endsAt
   };
-}
-
-export async function activateHotspotAccessRoutes(
-  app: FastifyInstance
-) {
-  app.post<{ Body: ActivateHotspotAccessBody }>(
-    "/activate-hotspot-access",
-    async (request, reply) => {
-      const registrationId = request.body?.registrationId;
-
-      if (!registrationId || !Number.isInteger(registrationId)) {
-        return reply.status(400).send({
-          status: "error",
-          message: t("msg.registrationid_required")
-        });
-      }
-
-      try {
-        const result = await activateAndLoginHotspotAccess(
-          registrationId,
-          request.log
-        );
-
-        return reply.status(200).send(result);
-      } catch (error) {
-        request.log.error(
-          {
-            event: "guest_access_activation_failed",
-            registrationId,
-            err: error
-          },
-          "Guest access activation failed"
-        );
-
-        return reply.status(502).send({
-          status: "error",
-          message: t("msg.wi_fi_access_could_not_activated")
-        });
-      }
-    }
-  );
 }

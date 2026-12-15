@@ -54,6 +54,8 @@ export function registerAdminAuthGuard(app: FastifyInstance): void {
     if (request.method === "GET" && pathname === "/healthz") return;
     // Read API (admin-prod-src-read-api.ts) authenticates itself with its own bearer token.
     if (request.method === "GET" && pathname?.startsWith("/api/read/")) return;
+    // QR display page (admin-prod-src-qr-display.ts): secret in the path, day guests only, own checks.
+    if (pathname?.startsWith("/qr-display/")) return;
     if (mode === "none") return;
     let peer = request.raw.socket.remoteAddress ?? "";
     if (peer.startsWith("::ffff:") && isIP(peer.slice(7)) === 4) peer = peer.slice(7);
