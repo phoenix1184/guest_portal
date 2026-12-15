@@ -140,6 +140,12 @@ All public portal endpoints (e-mail, SMS and QR registration, device state, heal
 read-only admin API for AI/MCP clients (`ADMIN_READ_TOKEN_FILE`, off by default) are documented in
 [app/docs/API.md](app/docs/API.md).
 
+### QR display page (optional)
+
+An optional admin-service page shows a day-guest QR code on a wall tablet, a Home Assistant dashboard or any
+other display. It is off unless `QR_DISPLAY_TOKEN_FILE` is set. Setup, reverse-proxy rule and a Home Assistant
+example: [admin/docs/QR_DISPLAY.md](admin/docs/QR_DISPLAY.md).
+
 ### Reverse proxy and client IPs
 
 The portal needs the real client IP of a guest to find the device on the router. Behind a reverse
