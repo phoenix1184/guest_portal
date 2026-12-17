@@ -1,3 +1,4 @@
+import { authenticated } from "./admin-prod-src-actor.js";
 import { isSameOriginAdminAction } from "./admin-prod-src-same-origin-action.js";
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
@@ -252,7 +253,7 @@ function registerAccessResumeRoutes(app:FastifyInstance):void {
   app.post<{Params:{registrationId:string};Body:{confirmed?:unknown;expectedExpiresAt?:unknown;idempotencyKey?:unknown}}>(
     '/api/registrations/:registrationId/access-resume',{bodyLimit:2048,config:{rateLimit:{max:10,timeWindow:'1 minute'}}},async(request,reply)=>{
       const actor=getRequestActor(request.headers),origin=process.env.ADMIN_PUBLIC_ORIGIN?.trim();
-      if (actor.source!=='trusted-proxy' || !actor.subject || actor.subject.length>256 ||
+      if (!authenticated(actor) || !actor.subject || actor.subject.length>256 ||
           !isSameOriginAdminAction(request.headers,origin,'resume-access'))
         return reply.code(403).send({error:t("msg.authenticated_same_origin_admin_action_required")});
       const id=Number(request.params.registrationId),body=request.body;

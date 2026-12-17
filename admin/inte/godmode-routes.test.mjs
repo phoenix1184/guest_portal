@@ -33,7 +33,7 @@ function cookieFrom(reply) {
   return value.split(';', 1)[0];
 }
 async function withPortal(run, options = {}) {
-  const values = { ADMIN_AUTH_MODE: options.authMode ?? 'trusted-proxy',
+  const values = { ADMIN_LOGIN_USER: 'test', ADMIN_LOGIN_PASSWORD: 'test-fixture-not-a-real-password', ADMIN_AUTH_MODE: options.authMode ?? 'trusted-proxy',
     ADMIN_AUTH_USER_HEADER: 'x-forwarded-user', ADMIN_TRUSTED_PROXY_CIDRS: peer + '/32',
     ADMIN_PUBLIC_ORIGIN: origin };
   const saved = Object.fromEntries(Object.keys(values).map(key => [key, process.env[key]]));

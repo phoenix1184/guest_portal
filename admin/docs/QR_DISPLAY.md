@@ -1,8 +1,23 @@
-# QR display page (optional)
+# Day-guest QR codes in Home Assistant
 
-An optional page of the **admin service** that shows a day-guest QR code on a display device: a wall tablet,
-a Home Assistant dashboard, a kiosk screen at reception. A visitor scans it and registers without anyone opening
-the admin UI. Nothing here is needed for the portal itself; leave `QR_DISPLAY_TOKEN*` unset and the routes do not exist (404).
+Check your admin build first. The server-side workflow requires `POST /api/ha/qr/issue` and `HA_QR_ISSUE_TOKEN_FILE`. Builds with only `registerQrDisplay` do not implement this workflow. The `tagesgast_qr` component and dashboard card are separate Home Assistant prerequisites, not installed by the portal image.
+
+## Server-side issuance
+
+Configure the admin service to read a dedicated secret (64 lowercase hexadecimal characters) via `HA_QR_ISSUE_TOKEN_FILE`. Store the same value only on the Home Assistant backend in `/config/.tagesgast/issuer`. Restrict both files to their service accounts. Keep the endpoint private and the admin UI behind its normal authentication.
+
+The component checks the active Home Assistant account on each request. It sends an HTTPS POST with `Authorization: Bearer <issuance-secret>` and no body, query string, Origin or Sec-Fetch-Mode. HTTP 200 returns `qrSvgBase64` and `expiresAt`. Show only the image and expiry on the dashboard. Never log the payload or credentials. Remove old iframe links, disable the old display credential and verify that saved links no longer work.
+
+## Moving to a dedicated tablet account
+
+1. Create an active non-admin Home Assistant account. Copy its internal user ID from user management, not its name or a session ID.
+2. Replace the single line in `/config/.tagesgast/allowed_user_id` with that ID. Preserve the Home Assistant file owner and mode 0600. Do not edit `issuer`. The permission follows the account across devices, IP addresses and sessions. `tablet_session_id` is obsolete.
+3. Sign in on the tablet and request a day-guest QR. Confirm the previous account is denied. No restart is required. Previously issued codes are not revoked by this change.
+4. To roll back, restore the previous user ID and repeat both checks.
+
+## Legacy standalone display only
+
+The following instructions apply ONLY to older builds that register the display page. Do not use this URL in Home Assistant: its path contains a reusable issuance credential. Skip this section on server-only builds.
 
 ## How it behaves
 
@@ -21,7 +36,7 @@ the admin UI. Nothing here is needed for the portal itself; leave `QR_DISPLAY_TO
 | Variable | Meaning |
 |---|---|
 | `QR_DISPLAY_TOKEN_FILE` (or `QR_DISPLAY_TOKEN`) | The path secret, at least 32 characters. Enables the routes. Prefer the file form (Docker secret). |
-| `QR_DISPLAY_FRAME_ANCESTORS` | Who may embed the page in an iframe (CSP `frame-ancestors`), e.g. `https://ha.example.com`. Default `'none'`: the page works standalone but cannot be embedded. |
+| `QR_DISPLAY_FRAME_ANCESTORS` | Who may embed the page in an iframe (CSP `frame-ancestors`), e.g. `https://kiosk.example.com`. Default `'none'`: the page works standalone but cannot be embedded. |
 | `ADMIN_PUBLIC_ORIGIN` | Already required. The issue request must come from this origin (same-origin check). |
 | `GUEST_WIFI_SSID` | Optional hint line on the page. |
 | `QR_TOKEN_TTL_MINUTES` | Lifetime of an issued QR code (default 15). |
@@ -44,34 +59,3 @@ Keep everything else (`/`, `/api/*`) behind your login. Example with Traefik lab
 
 Recommended: an IP allowlist limited to the display device's network, rate limiting, and no public (internet) entry point.
 Anyone who knows the URL can issue day-guest QR codes, so do not share it. The app also rate-limits issuing (6 per minute).
-
-## Example: Home Assistant dashboard
-
-Add an iframe card on a popup or view and set `QR_DISPLAY_FRAME_ANCESTORS` to your Home Assistant URL:
-
-```yaml
-type: iframe
-url: https://guest-admin.example.com/qr-display/day/<token>
-grid_options:
-  rows: 9
-```
-
-Notes:
-
-- In sections views and popups Home Assistant ignores `aspect_ratio`; the height comes from `grid_options.rows`
-  (one row is about 56 px plus an 8 px gap, so 9 rows are about 570 px).
-- Home Assistant sends its own CSP. If the card stays empty, allow the admin host in `frame-src` of your proxy's
-  headers for the Home Assistant host.
-- Home Assistant must be opened through the same URL you put in `QR_DISPLAY_FRAME_ANCESTORS`.
-- Any other display works the same way: open the URL in a browser or kiosk and keep the page in an iframe or full screen.
-
-## Checks
-
-```sh
-T=<token>
-curl -s -o /dev/null -w '%{http_code}\n' https://guest-admin.example.com/qr-display/day/$T        # 200
-curl -s -o /dev/null -w '%{http_code}\n' https://guest-admin.example.com/qr-display/day/wrong     # 404
-curl -s -o /dev/null -w '%{http_code}\n' https://guest-admin.example.com/                         # login redirect
-```
-
-Code: `admin/prod/src/admin-prod-src-qr-display.ts`, tests: `admin/inte/qr-display.test.mjs`.

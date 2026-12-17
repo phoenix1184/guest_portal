@@ -14,7 +14,7 @@ app/inte/e2e/e2e.sh -g history          # only tests whose title matches
 Needs Docker with `docker compose` v2 and `openssl`. The first run downloads the Playwright
 runner (about 1 GB); later runs reuse the cached image.
 
-Results in `app/inte/e2e/results/` (ignored by git): `html/index.html` (report), screenshots and
+Results in `app/inte/e2e/results/{desktop,mobile}/` (ignored by git): `html/index.html` (report), screenshots and
 traces of failed tests (`npx playwright show-trace <file>`), and the logs of all services.
 
 ## What the stack contains
@@ -35,7 +35,17 @@ SMTP server or SMS provider.
 
 - Tests live in `tests/*.spec.mjs` and import `test`/`expect` from `tests/fixtures.mjs`. That
   fixture fails a test on any console error, uncaught exception or CSP violation.
-- Tests that change data call `desktopOnly(testInfo)`; read-only tests also run on mobile.
+- Each viewport runs in its own fresh stack with separate seed data. Only the viewport-independent HTML comparison is desktop-only.
 - Use the data attributes of the UI (`data-history-list`, `data-issue`, ...) as selectors, not texts,
   unless the text itself is what is being tested.
 - New fixture rows go into `fixtures/seed.sql` (fictitious data only).
+
+## Database isolation
+
+The test launcher defaults to postgres:19-alpine. Override E2E_POSTGRES_IMAGE and, for older image layouts, E2E_POSTGRES_TARGET (e.g. /var/lib/postgresql/data for PostgreSQL 17). Only the disposable cluster uses the fixture administrator. The portal and administration use separate runtime roles and separate password directories. Before loading fixtures the suite verifies UPDATE on used and expires_at, but not budget_key, for both OTP budget tables.
+
+For existing guest_portal installations missing these grants, a database administrator can apply the following statement once in that database (not needed for fresh installation):
+
+```sql
+GRANT UPDATE (used, expires_at) ON public.email_otp_security_budgets, public.sms_otp_security_budgets TO guest_portal_app_runtime;
+```

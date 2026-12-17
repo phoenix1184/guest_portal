@@ -1,3 +1,4 @@
+import { authenticated } from "./admin-prod-src-actor.js";
 import { isSameOriginAdminAction } from "./admin-prod-src-same-origin-action.js";
 import { registerBudgetResetRoute } from "./admin-prod-src-budget-reset.js";
 import { t } from "./admin-prod-src-i18n.js";
@@ -65,11 +66,11 @@ export function registerGodmodeRoutes(app: FastifyInstance, options: {
     const sessions = createGodmodeSessions(credentials, options.now ?? Date.now);
     maintenanceAuthorized = request => {
       const actor = getRequestActor(request.headers);
-      return actor.source === "trusted-proxy" && !!actor.subject &&
+      return authenticated(actor) && !!actor.subject &&
         sessions.inspect(actor, readToken(request.headers.cookie)) !== null;
     };
 
-    if ((process.env.ADMIN_AUTH_MODE?.trim() ?? "trusted-proxy") === "trusted-proxy") {
+    {
       const maintenancePool = {
         async connect() {
           const database = options.pool ?? (await import("./admin-prod-src-db.js")).pool;
@@ -94,7 +95,7 @@ export function registerGodmodeRoutes(app: FastifyInstance, options: {
 
     scope.get("/api/maintenance/godmode", async (request, reply) => {
       const actor = getRequestActor(request.headers);
-      if (actor.source !== "trusted-proxy" || !actor.subject) {
+      if (!authenticated(actor) || !actor.subject) {
         return reply.code(403).send({ error: t("msg.authenticated_administration_required") });
       }
       const current = sessions.inspect(actor, readToken(request.headers.cookie));
@@ -106,7 +107,7 @@ export function registerGodmodeRoutes(app: FastifyInstance, options: {
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } }
     }, async (request, reply) => {
       const actor = getRequestActor(request.headers);
-      if (actor.source !== "trusted-proxy" || !actor.subject || !allowedAction(request, "godmode-unlock")) {
+      if (!authenticated(actor) || !actor.subject || !allowedAction(request, "godmode-unlock")) {
         return reply.code(403).send({ error: t("msg.authenticated_same_origin_admin_action_required_2") });
       }
       const body = request.body;
@@ -137,7 +138,7 @@ export function registerGodmodeRoutes(app: FastifyInstance, options: {
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } }
     }, async (request, reply) => {
       const actor = getRequestActor(request.headers);
-      if (actor.source !== "trusted-proxy" || !actor.subject || !allowedAction(request, "godmode-lock")) {
+      if (!authenticated(actor) || !actor.subject || !allowedAction(request, "godmode-lock")) {
         return reply.code(403).send({ error: t("msg.authenticated_same_origin_admin_action_required_2") });
       }
       const body = request.body;
@@ -158,7 +159,7 @@ export function registerGodmodeRoutes(app: FastifyInstance, options: {
       /^guest-[1-9][0-9]*-[1-9][0-9]*-[a-f0-9]{8}$/.test(value);
     function cleanupActor(request: FastifyRequest): string | null {
       const actor = getRequestActor(request.headers);
-      return maintenanceAuthorized(request) && actor.source === "trusted-proxy" && actor.subject &&
+      return maintenanceAuthorized(request) && authenticated(actor) && actor.subject &&
         actor.subject.length <= 256 ? actor.subject : null;
     }
     function cleanupBody(value: unknown, keys: string[]): Record<string, unknown> | null {

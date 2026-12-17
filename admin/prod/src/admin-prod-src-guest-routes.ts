@@ -1,3 +1,4 @@
+import { authenticated } from "./admin-prod-src-actor.js";
 import { isSameOriginAdminAction } from "./admin-prod-src-same-origin-action.js";
 import type { FastifyInstance } from "fastify";
 import QRCode from "qrcode";
@@ -170,7 +171,7 @@ export function registerGuestRoutes(app: FastifyInstance): void {
     { bodyLimit: 1024, config: { rateLimit: { max: 30, timeWindow: "1 minute" } } },
     async (request, reply) => {
       const actor = getRequestActor(request.headers);
-      if (actor.source !== "trusted-proxy" || !actor.subject || actor.subject.length > 256 ||
+      if (!authenticated(actor) || !actor.subject || actor.subject.length > 256 ||
           !isSameOriginAdminAction(request.headers, process.env.ADMIN_PUBLIC_ORIGIN?.trim(), "update-name")) {
         return reply.code(403).send({ error: t("msg.authenticated_same_origin_admin_action_required_3") });
       }
@@ -217,7 +218,7 @@ export function registerGuestRoutes(app: FastifyInstance): void {
     { bodyLimit: 1024, config: { rateLimit: { max: 30, timeWindow: "1 minute" } } },
     async (request, reply) => {
       const actor = getRequestActor(request.headers);
-      if (actor.source !== "trusted-proxy" || !actor.subject || actor.subject.length > 256 ||
+      if (!authenticated(actor) || !actor.subject || actor.subject.length > 256 ||
           !isSameOriginAdminAction(request.headers, process.env.ADMIN_PUBLIC_ORIGIN?.trim(), "update-name")) {
         return reply.code(403).send({ error: t("msg.authenticated_same_origin_admin_action_required_3") });
       }

@@ -13,11 +13,28 @@ set -eu
 
 E2E_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PORTAL_ROOT=$(CDPATH= cd -- "$E2E_DIR/../../.." && pwd)
-PROJECT=guest-portal-e2e
+PROJECT=guest-portal-e2e-$$
 RESULTS_DIR=${E2E_RESULTS_DIR:-$E2E_DIR/results}
 
 fail() { printf '%s\n' "ERROR: $*" >&2; exit 1; }
 info() { printf '%s\n' "e2e: $*"; }
+
+# Never share mutable fixtures between browser projects.
+selected=
+for arg in "$@"; do
+  case "$arg" in
+    --project=desktop|--project=mobile) [ -z "$selected" ] || fail "Select one project or omit --project for both"; selected=${arg#*=} ;;
+    --project*) fail "Use --project=desktop or --project=mobile" ;;
+  esac
+done
+if [ -z "$selected" ]; then
+  status=0
+  for viewport in desktop mobile; do
+    sh "$E2E_DIR/e2e.sh" "--project=$viewport" "$@" || status=1
+  done
+  exit "$status"
+fi
+RESULTS_DIR=$RESULTS_DIR/$selected
 
 command -v docker >/dev/null 2>&1 || fail "Docker CLI missing."
 docker info >/dev/null 2>&1 || fail "Docker daemon is not reachable or access was denied."
@@ -26,7 +43,7 @@ command -v openssl >/dev/null 2>&1 || fail "openssl missing (needed for the thro
 
 # Same base images as the production Dockerfiles / compose (pinned by digest).
 export E2E_NODE_IMAGE=${E2E_NODE_IMAGE:-node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5}
-export E2E_POSTGRES_IMAGE=${E2E_POSTGRES_IMAGE:-postgres:17-alpine@sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32}
+export E2E_POSTGRES_IMAGE=${E2E_POSTGRES_IMAGE:-postgres:19-alpine}
 export E2E_ADMIN_IMAGE=${E2E_ADMIN_IMAGE:-guest-portal-admin:e2e}
 export E2E_PORTAL_IMAGE=${E2E_PORTAL_IMAGE:-guest-portal:e2e}
 export E2E_RUNNER_IMAGE=${E2E_RUNNER_IMAGE:-guest-portal-e2e-runner:local}
@@ -49,6 +66,7 @@ trap cleanup EXIT INT TERM
 
 # Throw-away secrets and TLS certificate, valid for this run only.
 export E2E_DB_SUPERUSER_PASSWORD=$(openssl rand -hex 24)
+export E2E_ADMIN_DB_PASSWORD=$(openssl rand -hex 24)
 export E2E_DB_PASSWORD=$(openssl rand -hex 24)
 export E2E_GODMODE_PASSWORD=$(openssl rand -hex 16)
 export E2E_SMS_TOKEN=$(openssl rand -hex 24)
@@ -63,7 +81,10 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=guest-portal e2e" \
   fail "Test certificate could not be created."
 # Secret files for portal and admin (read via <NAME>_FILE, like Compose secrets in production).
 export E2E_SECRET_DIR="$WORK_DIR/secrets"
-mkdir -p "$E2E_SECRET_DIR"
+mkdir -p "$E2E_SECRET_DIR" "$WORK_DIR/admin-secrets"
+export E2E_ADMIN_SECRET_DIR="$WORK_DIR/admin-secrets"
+printf %s "$E2E_ADMIN_DB_PASSWORD" > "$E2E_ADMIN_SECRET_DIR/db_password"
+chmod 755 "$E2E_ADMIN_SECRET_DIR"; chmod 644 "$E2E_ADMIN_SECRET_DIR/db_password"
 printf %s "$E2E_DB_PASSWORD" > "$E2E_SECRET_DIR/db_password"
 printf %s "$E2E_SMS_TOKEN" > "$E2E_SECRET_DIR/sms_webhook_token"
 chmod 755 "$E2E_SECRET_DIR"; chmod 644 "$E2E_SECRET_DIR"/*
@@ -85,7 +106,8 @@ $COMPOSE up -d --wait db mocks admin portal || {
   fail "Test stack did not start."
 }
 info "lade Testdaten"
-$COMPOSE exec -T db psql -q -v ON_ERROR_STOP=1 -U guest_portal_admin -d guest_portal \
+$COMPOSE exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d guest_portal -f /e2e/fixtures/otp-privileges.sql || fail "OTP privileges"
+$COMPOSE exec -T db psql -q -v ON_ERROR_STOP=1 -U postgres -d guest_portal \
   -f /e2e/fixtures/seed.sql >/dev/null || fail "Test data could not be loaded."
 
 info "starte Browser-Tests"

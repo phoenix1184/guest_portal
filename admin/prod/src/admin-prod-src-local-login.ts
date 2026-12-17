@@ -1,0 +1,62 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { localActors } from './admin-prod-src-actor.js';
+
+function value(name:string) {
+  const direct = process.env[name], file = process.env[name+'_FILE'];
+  if (!!direct === !!file) throw new Error(`Set exactly one of ${name} or ${name}_FILE`);
+  return file ? readFileSync(file,'utf8').replace(/\r?\n$/, '') : direct!;
+}
+const page = (error='') => `<!doctype html><html lang="de"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin · Login</title>
+<style>body{background:#edf3f7;color:#152840;font:1rem system-ui;padding:6vh 1rem}main{margin:auto;max-width:22rem;background:white;padding:2rem;border-radius:1rem;box-shadow:0 12px 40px #1231}input,button{box-sizing:border-box;width:100%;padding:.8rem;margin:.4rem 0 1rem;border:1px solid #879baa;border-radius:.5rem;font:inherit}button{background:#105663;color:white;cursor:pointer}p{color:#982521}</style>
+<main><h1>Portal · Admin</h1><p role="alert">${error}</p><form method="post" action="/login">
+<label>Benutzername<input name="username" autocomplete="username" required autofocus></label>
+<label>Passwort<input name="password" type="password" autocomplete="current-password" required></label>
+<button>Anmelden</button></form></main></html>`;
+
+export function localLogin(app:FastifyInstance) {
+  const origin=process.env.ADMIN_PUBLIC_ORIGIN?.trim();
+  if (!origin || !origin.startsWith('https://') || new URL(origin).origin!==origin) throw new Error('ADMIN_PUBLIC_ORIGIN must be a canonical HTTPS origin');
+  const username=value('ADMIN_LOGIN_USER'), password=value('ADMIN_LOGIN_PASSWORD');
+  if (!/^[a-zA-Z0-9_.@-]{1,96}$/.test(username) || password.trim().length<16 || password.length>256 || /[\r\n\0]/.test(password)) throw new Error('Invalid local admin credentials: require username and 16–256 character password');
+  const key=randomBytes(32);
+  const digest=(u:string,p:string)=>createHmac('sha256',key).update(JSON.stringify([u,p])).digest();
+  const expected=digest(username,password);
+  const sessions=new Map<string,number>();
+  const cookie='__Host-portal-admin';
+  const token=(req:FastifyRequest)=>req.headers.cookie?.split(';').map(x=>x.trim()).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1) ?? '';
+  const flags='; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=';
+  let failures:number[]=[];
+  app.register(async scope=>{
+    scope.addContentTypeParser('application/x-www-form-urlencoded',{parseAs:'string',bodyLimit:4096},(_req,body,done)=>done(null,new URLSearchParams(String(body))));
+    scope.get('/login',async (_req,res)=>res.type('text/html').send(page()));
+    scope.post('/login',{bodyLimit:4096},async (req,res)=>{
+      if (!(req.body instanceof URLSearchParams)) return res.code(415).send();
+      const now=Date.now();
+      failures=failures.filter(t=>now-t<60000);
+      if (failures.length>=5) return res.code(429).header('Retry-After','60').type('text/html').send(page('Bitte eine Minute warten.'));
+      if (!timingSafeEqual(expected,digest(req.body.get('username')??'',req.body.get('password')??''))) {
+        failures.push(now);
+        return res.code(401).type('text/html').send(page('Anmeldung fehlgeschlagen.'));
+      }
+      failures=[];
+      sessions.delete(token(req));
+      for(const [id,end] of sessions) if(end<=now) sessions.delete(id);
+      if(sessions.size>=32) sessions.delete(sessions.keys().next().value!);
+      const id=randomBytes(32).toString('hex');
+      sessions.set(id,now+3600000);
+      return res.header('Set-Cookie',cookie+'='+id+flags+'3600').redirect('/',303);
+    });
+    scope.post('/logout',async (req,res)=>{
+      sessions.delete(token(req));
+      return res.header('Set-Cookie',cookie+'='+flags+'0').redirect('/login',303);
+    });
+  });
+  return { origin, authenticate(req:FastifyRequest) {
+    if ((sessions.get(token(req))??0)<=Date.now()) return false;
+    localActors.set(req.headers,username);
+    return true;
+  }};
+}

@@ -1,3 +1,4 @@
+import { localLogin } from "./admin-prod-src-local-login.js";
 import type { FastifyInstance } from "fastify";
 import { BlockList, isIP } from "node:net";
 
@@ -28,11 +29,14 @@ function securitySettings() {
 }
 
 export function registerAdminAuthGuard(app: FastifyInstance): void {
-  const mode = process.env.ADMIN_AUTH_MODE?.trim() ?? "trusted-proxy";
+  // Nested maintenance plugins inherit this guard and its session store.
+  if (app.hasDecorator("portalAdminGuard")) return;
+  app.decorate("portalAdminGuard", true);
+  const mode = process.env.ADMIN_AUTH_MODE?.trim() || "local";
   const userHeader = (process.env.ADMIN_AUTH_USER_HEADER?.trim() ?? "x-forwarded-user").toLowerCase();
 
-  if (mode !== "none" && mode !== "trusted-proxy") {
-    throw new Error("ADMIN_AUTH_MODE must be none or trusted-proxy.");
+  if (mode !== "local" && mode !== "none" && mode !== "trusted-proxy") {
+    throw new Error("ADMIN_AUTH_MODE must be local, none or trusted-proxy.");
   }
 
   if (!/^[!#$%&'*+.^_`|~0-9a-z-]+$/.test(userHeader)) {
@@ -43,10 +47,7 @@ export function registerAdminAuthGuard(app: FastifyInstance): void {
     throw new Error("ADMIN_AUTH_USER_HEADER must be an identity header, not a credential or routing header.");
   }
 
-  if (mode === "none") {
-    app.log.warn({ event: "admin_auth_disabled" }, "Admin application authentication guard is disabled; access control remains the responsibility of the deployment.");
-  }
-
+  const local = mode === "trusted-proxy" ? null : localLogin(app);
   const settings = mode === "trusted-proxy" ? securitySettings() : null;
 
   app.addHook("onRequest", async (request, reply) => {
@@ -54,29 +55,37 @@ export function registerAdminAuthGuard(app: FastifyInstance): void {
     if (request.method === "GET" && pathname === "/healthz") return;
     // Read API (admin-prod-src-read-api.ts) authenticates itself with its own bearer token.
     if (request.method === "GET" && pathname?.startsWith("/api/read/")) return;
-    // QR display page (admin-prod-src-qr-display.ts): secret in the path, day guests only, own checks.
-    if (pathname?.startsWith("/qr-display/")) return;
-    if (mode === "none") return;
-    let peer = request.raw.socket.remoteAddress ?? "";
-    if (peer.startsWith("::ffff:") && isIP(peer.slice(7)) === 4) peer = peer.slice(7);
-    const family = isIP(peer);
-    if (!settings || !family || !settings.trusted.check(peer, family === 4 ? "ipv4" : "ipv6")) {
-      return reply.code(403).send({ error: "Untrusted proxy." });
-    }
+    if (request.method === "POST" && pathname === "/api/ha/qr/issue") return; // Route enforces its own bearer credential.
+    const form = request.routeOptions.url === "/login" || request.routeOptions.url === "/logout";
+    if (local) {
+      reply.header("Cache-Control", "no-store");
+      if (request.routeOptions.url !== "/login" && !local.authenticate(request)) {
+        if (request.method === "GET" && !pathname?.startsWith("/api/")) return reply.redirect("/login");
+        return reply.code(403).send({error:"Authentication required."});
+      }
+    } else {
+      let peer = request.raw.socket.remoteAddress ?? "";
+      if (peer.startsWith("::ffff:") && isIP(peer.slice(7)) === 4) peer = peer.slice(7);
+      const family = isIP(peer);
+      if (!settings || !family || !settings.trusted.check(peer, family === 4 ? "ipv4" : "ipv6")) {
+        return reply.code(403).send({ error: "Untrusted proxy." });
+      }
 
-    const value = request.headers[userHeader];
-    const occurrences = request.raw.rawHeaders.filter((_, index) => index % 2 === 0 && request.raw.rawHeaders[index].toLowerCase() === userHeader).length;
-    if (typeof value !== "string" || !value.trim() || value.length > 256 ||
-        /[\x00-\x1f\x7f,]/.test(value) || occurrences !== 1) {
-      return reply.code(401).send({ error: "Authentication required." });
+      const value = request.headers[userHeader];
+      const occurrences = request.raw.rawHeaders.filter((_, index) => index % 2 === 0 && request.raw.rawHeaders[index].toLowerCase() === userHeader).length;
+      if (typeof value !== "string" || !value.trim() || value.length > 256 ||
+          /[\x00-\x1f\x7f,]/.test(value) || occurrences !== 1) {
+        return reply.code(401).send({ error: "Authentication required." });
+      }
     }
     if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
       const originOccurrences = request.raw.rawHeaders.filter((_, index) =>
         index % 2 === 0 && request.raw.rawHeaders[index].toLowerCase() === "origin").length;
-      if (request.headers.origin !== settings.origin || originOccurrences !== 1 ||
+      if (request.headers.origin !== (local?.origin ?? settings?.origin) || originOccurrences !== 1 ||
           request.headers["sec-fetch-site"] !== undefined && request.headers["sec-fetch-site"] !== "same-origin") {
         return reply.code(403).send({ error: "Invalid admin action origin." });
       }
+      if (local && form) return;
       const mediaType = request.headers["content-type"]?.split(";", 1)[0].trim().toLowerCase();
       if (mediaType !== "application/json") {
         return reply.code(415).send({ error: "JSON content type required." });

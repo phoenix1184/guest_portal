@@ -1,4 +1,4 @@
-import { test, expect, openTab, desktopOnly, mock, allowConsole } from "./fixtures.mjs";
+import { test, expect, openTab, mock, allowConsole } from "./fixtures.mjs";
 
 async function openGuest(page, name) {
   await page.goto("/");
@@ -17,8 +17,7 @@ async function openTool(page, tool) {
 }
 
 test.describe("Admin guest tools", () => {
-  test.beforeEach(async ({ page }, testInfo) => {
-    desktopOnly(testInfo);
+  test.beforeEach(async ({ page }) => {
     page.on("dialog", (dialog) => dialog.accept());   // every action asks for confirmation first
   });
 
@@ -73,8 +72,7 @@ test.describe("Admin guest tools", () => {
 });
 
 test.describe("Admin router tab (superadmin)", () => {
-  test("unlocks with the superadmin password, loads the status and locks again", async ({ page }, testInfo) => {
-    desktopOnly(testInfo);
+  test("unlocks with the superadmin password, loads the status and locks again", async ({ page }) => {
     page.on("dialog", (dialog) => dialog.accept());
     await page.goto("/");
     await openTab(page, "router");
@@ -90,8 +88,7 @@ test.describe("Admin router tab (superadmin)", () => {
     await expect(page.locator("[data-router-workspace]")).toBeHidden();
   });
 
-  test("guest limits reset: hidden while locked, needs a second click, reports the cleared counters", async ({ page }, testInfo) => {
-    desktopOnly(testInfo);
+  test("guest limits reset: hidden while locked, needs a second click, reports the cleared counters", async ({ page }) => {
     await page.goto("/");
     await openTab(page, "router");
     await expect(page.locator("[data-budget-reset]")).toBeHidden();
@@ -112,8 +109,7 @@ test.describe("Admin router tab (superadmin)", () => {
     await expect(section).toBeHidden();
   });
 
-  test("wrong superadmin password keeps the router tab locked", async ({ page }, testInfo) => {
-    desktopOnly(testInfo);
+  test("wrong superadmin password keeps the router tab locked", async ({ page }) => {
     allowConsole(page, /status of (401|403)/);
     await page.goto("/");
     await openTab(page, "router");

@@ -8,7 +8,7 @@ import Fastify from 'fastify';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { registerAdminAuthGuard } from '../dist/admin-prod-src-auth-guard.js';
-import { getRequestActor } from '../dist/admin-prod-src-actor.js';
+import { authenticated, getRequestActor } from '../dist/admin-prod-src-actor.js';
 import { registerGodmodeRoutes } from '../dist/admin-prod-src-godmode-routes.js';
 import { createQueuedRouterReconciliation } from '../dist/admin-prod-src-router-reconciliation-live.js';
 import { adminI18n } from './i18n-test-globals.mjs';
@@ -35,13 +35,13 @@ const js = code => ts.transpileModule(code, { compilerOptions: {
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const installPlugins = new AsyncFunction('app', 'fastifyHelmet', 'fastifyRateLimit', 'getRequestActor',
   js(between('await app.register(fastifyHelmet, {', 'app.addHook("onResponse"')));
-const installRoutes = new Function('app', 'getRequestActor', 'liveRouterReconciliation', 'isSameOriginAdminAction',
+const installRoutes = new Function('authenticated', 'app', 'getRequestActor', 'liveRouterReconciliation', 'isSameOriginAdminAction',
   js(between('app.addHook("onClose"', 'app.get("/healthz"')) + ';return () => liveRouterReconciliation;');
 const origin = 'https://admin.test.invalid';
 const base = '/api/maintenance/router-reconciliation';
 const peer = '192.0.2.10';
 async function withPortal(run, options = {}) {
-  const values = { ADMIN_AUTH_MODE: options.authMode ?? 'trusted-proxy',
+  const values = { ADMIN_LOGIN_USER: 'test', ADMIN_LOGIN_PASSWORD: 'test-fixture-not-a-real-password', ADMIN_AUTH_MODE: options.authMode ?? 'trusted-proxy',
     ADMIN_AUTH_USER_HEADER: 'x-forwarded-user', ADMIN_TRUSTED_PROXY_CIDRS: '192.0.2.0/24', ADMIN_PUBLIC_ORIGIN: origin };
   const saved = Object.fromEntries(Object.keys(values).map(key => [key, process.env[key]]));
   Object.assign(process.env, values);
@@ -65,7 +65,7 @@ async function withPortal(run, options = {}) {
     registerAdminAuthGuard(app);
     registerGodmodeRoutes(app, { credentials: { enabled: true,
       async verify(value) { return value === 'HTTP_FIXTURE_ONLY_PASSWORD'; } } });
-    const current = installRoutes(app, getRequestActor, live, isSameOriginAdminAction);
+    const current = installRoutes(authenticated, app, getRequestActor, live, isSameOriginAdminAction);
     new Function('app', js(statement('app.setErrorHandler((error, request, reply) => {')))(app);
     await app.ready();
     const cookies = new Map();

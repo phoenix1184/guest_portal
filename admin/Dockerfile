@@ -87,6 +87,7 @@ RUN printf '{"name":"guest-portal-admin","private":true,"type":"module"}\n' > pa
 
 COPY --from=bundle /app/bundle/dist ./dist
 COPY --from=build /app/public/admin.css ./public/admin.css
+RUN chmod 0755 public && chmod 0644 public/*
 
 # Environment checks: runtime works, entry point parses, no tests, no private branding,
 # no dependencies outside the bundle.
@@ -120,6 +121,7 @@ CMD ["node", "dist/admin-prod-src-server.js"]
 # apk, busybox) are really gone instead of only being hidden by a later layer.
 FROM scratch AS runtime
 COPY --from=runtime_root / /
+COPY docs/ADMIN_LOGIN.md /app/docs/ADMIN_LOGIN.md
 ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     NODE_ENV=production
 WORKDIR /app

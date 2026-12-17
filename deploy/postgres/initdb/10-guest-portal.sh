@@ -1,34 +1,38 @@
 #!/bin/sh
-# Initialises the Guest Portal database on the FIRST start of the official postgres image
-# (only runs when the data directory is empty).
-#
-# The application refuses to start unless it connects as role "guest_portal_admin" to
-# database "guest_portal" with no elevated privileges and no CONNECT right on any other
-# database. This script sets up exactly that.
+# Dedicated standalone cluster only. Runs once on an empty volume.
 set -eu
-
-: "${GUEST_PORTAL_DB_PASSWORD:?GUEST_PORTAL_DB_PASSWORD must be set}"
-SCHEMA_FILE="${GUEST_PORTAL_SCHEMA_FILE:-/guest-portal/init_guest_portal.sql}"
-test -r "$SCHEMA_FILE" || { echo "Schema file not readable: $SCHEMA_FILE" >&2; exit 1; }
-
-echo "guest-portal: creating role and database"
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
-     -v app_password="$GUEST_PORTAL_DB_PASSWORD" <<'SQL'
-CREATE ROLE guest_portal_admin LOGIN PASSWORD :'app_password'
-  NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+: "${GUEST_PORTAL_DB_PASSWORD:?}" "${ADMIN_DB_PASSWORD:?}" "${POSTGRES_PASSWORD:?}" "${PGDATA:?}"
+if [ "$GUEST_PORTAL_DB_PASSWORD" = "$ADMIN_DB_PASSWORD" ] || [ "$POSTGRES_PASSWORD" = "$ADMIN_DB_PASSWORD" ] || [ "$POSTGRES_PASSWORD" = "$GUEST_PORTAL_DB_PASSWORD" ]; then
+  echo 'Use three distinct database passwords' >&2; exit 1
+fi
+schema=${GUEST_PORTAL_SCHEMA_FILE:-/guest-portal/init_guest_portal.sql}
+test -r "$schema"
+# First match wins, including for databases created in future.
+{
+  for role in guest_portal_app_runtime guest_portal_admin_runtime; do
+    echo "local all,replication $role reject"
+    echo "host guest_portal $role all scram-sha-256"
+    echo "host all,replication $role all reject"
+  done
+  cat "$PGDATA/pg_hba.conf"
+} > "$PGDATA/pg_hba.conf.portal"
+chmod 600 "$PGDATA/pg_hba.conf.portal"
+mv "$PGDATA/pg_hba.conf.portal" "$PGDATA/pg_hba.conf"
+psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres <<'SQL'
+\getenv app_pw GUEST_PORTAL_DB_PASSWORD
+\getenv admin_pw ADMIN_DB_PASSWORD
+SET password_encryption='scram-sha-256';
+CREATE ROLE guest_portal_admin NOLOGIN;
+CREATE ROLE guest_portal_app_runtime LOGIN PASSWORD :'app_pw';
+CREATE ROLE guest_portal_admin_runtime LOGIN PASSWORD :'admin_pw';
 CREATE DATABASE guest_portal OWNER guest_portal_admin;
 REVOKE ALL ON DATABASE guest_portal FROM PUBLIC;
--- the application role must not be able to connect to any other database
-REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
-REVOKE CONNECT ON DATABASE template1 FROM PUBLIC;
-SQL
-
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname guest_portal <<'SQL'
+REVOKE CONNECT ON DATABASE postgres, template1 FROM PUBLIC;
+\connect guest_portal
 ALTER SCHEMA public OWNER TO guest_portal_admin;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 SQL
-
-echo "guest-portal: loading schema as guest_portal_admin"
-psql -v ON_ERROR_STOP=1 --username guest_portal_admin --dbname guest_portal -f "$SCHEMA_FILE"
-
-echo "guest-portal: database ready"
+psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d guest_portal -1 \
+  -c 'SET ROLE guest_portal_admin' -f "$schema" \
+  -f /docker-entrypoint-initdb.d/runtime-grants.inc \
+  -c 'GRANT CONNECT ON DATABASE guest_portal TO guest_portal_app_runtime, guest_portal_admin_runtime'

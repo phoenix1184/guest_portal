@@ -1,9 +1,8 @@
-import { test, expect, openTab, desktopOnly } from "./fixtures.mjs";
+import { test, expect, openTab } from "./fixtures.mjs";
 
 test.describe("Admin QR codes", () => {
   for (const accessType of ["day", "holiday"]) {
-    test(`issues a fresh QR code for ${accessType} guests`, async ({ page }, testInfo) => {
-      desktopOnly(testInfo);
+    test(`issues a fresh QR code for ${accessType} guests`, async ({ page }) => {
       await page.goto("/");
       await openTab(page, accessType);
       const panel = page.locator(`#panel-${accessType}`);
@@ -73,8 +72,7 @@ test.describe("Holiday approval page (Gotify link)", () => {
     expect(response.status()).toBe(404);
   });
 
-  test("approves the 30-day request after confirmation", async ({ page }, testInfo) => {
-    desktopOnly(testInfo);
+  test("approves the 30-day request after confirmation", async ({ page }) => {
     page.on("dialog", (dialog) => dialog.accept());
     await page.goto("/holiday/9003");
     const root = page.locator("[data-holiday-page]");

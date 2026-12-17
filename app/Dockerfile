@@ -115,6 +115,7 @@ RUN printf '{"name":"guest-portal","private":true,"type":"module"}\n' > package.
 
 COPY --from=bundle /app/bundle/dist ./dist
 COPY --from=builder /app/public/index.html /app/public/app.js /app/public/portal.css ./public/
+RUN chmod 0755 public && chmod 0644 public/*
 
 # Environment checks: runtime works, entry points parse, only the expected public assets,
 # no tests, no private branding, no dependencies outside the bundle.

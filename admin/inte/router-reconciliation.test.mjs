@@ -837,7 +837,7 @@ test('Maintenance batch HTTP: failed request key lookup is unavailable, not an e
   }, { batch: true });
 });
 async function withMaintenanceHttp(run, options = {}) {
-  const env = { ADMIN_AUTH_MODE: options.authMode ?? 'trusted-proxy', ADMIN_AUTH_USER_HEADER: 'x-forwarded-user',
+  const env = { ADMIN_LOGIN_USER: 'test', ADMIN_LOGIN_PASSWORD: 'test-fixture-not-a-real-password', ADMIN_AUTH_MODE: options.authMode ?? 'trusted-proxy', ADMIN_AUTH_USER_HEADER: 'x-forwarded-user',
     ADMIN_TRUSTED_PROXY_CIDRS: '192.0.2.0/24', ADMIN_PUBLIC_ORIGIN: maintenanceHttpOrigin };
   const saved = Object.fromEntries(Object.keys(env).map(key => [key,process.env[key]]));
   Object.assign(process.env,env);

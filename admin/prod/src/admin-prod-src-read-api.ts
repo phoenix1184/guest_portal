@@ -138,7 +138,7 @@ export function registerReadApi(app: FastifyInstance, pool: Pick<Pool, "connect"
     });
 
     scope.get(`${READ_API_PREFIX}config`, async () => ({
-      adminAuthMode: process.env.ADMIN_AUTH_MODE ?? "trusted-proxy",
+      adminAuthMode: process.env.ADMIN_AUTH_MODE?.trim() === "trusted-proxy" ? "trusted-proxy" : "local",
       defaultLocale: process.env.DEFAULT_LOCALE ?? null,
       qrTokenTtlMinutes: Number(process.env.QR_TOKEN_TTL_MINUTES ?? 15),
       guestWifiSsid: process.env.GUEST_WIFI_SSID ?? null,

@@ -201,7 +201,6 @@ async function scanQr(locator) {
 
 test.describe("QR pairing (host issues a code, guest scans it with a second device)", () => {
   test("pairing code from the scanned QR activates the device in the guest WLAN", async ({ page, browser }, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop", "issues a QR code in the admin, runs on desktop only");
     const device = await guestDevice(testInfo);
 
     await page.goto("https://admin.e2e.test/");
@@ -239,7 +238,6 @@ test.describe("QR pairing (host issues a code, guest scans it with a second devi
 
 test.describe("Revocation end to end", () => {
   test("admin revokes a portal guest; the portal worker removes the router entries", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop", "changes shared state, runs on desktop only");
     const device = await guestDevice(testInfo);
     await registerViaSms(page, device);
     const login = (await mock("/__mock/state")).active.find((entry) => entry["mac-address"] === device.mac);

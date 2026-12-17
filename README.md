@@ -67,8 +67,7 @@ removes old codes and sessions on its own.
 - **Browser:** no inline scripts. Both services send a Content Security Policy with
   `default-src 'none'`, `script-src 'self'` and `frame-ancestors 'none'`; pages and API
   answers are sent with `no-store`.
-- **Admin:** no login of its own; it only accepts requests from the authenticating reverse proxy
-  and only same-origin JSON for changes (see [Admin authentication](#admin-authentication)).
+- **Admin:** local form or authenticated proxy. See [Admin authentication](#admin-authentication).
 - **Database:** the application role has no elevated rights and no access to other databases;
   the services refuse to start otherwise.
 - **Images:** no shell, no package manager, non-root, read-only root filesystem
@@ -80,7 +79,7 @@ removes old codes and sessions on its own.
 - A MikroTik router with **RouterOS 7** (REST API enabled) and a configured Hotspot
 - An SMTP account for sending verification codes
 - A reverse proxy that terminates TLS (e.g. Traefik, Caddy, nginx)
-- PostgreSQL 17 (included in `compose.yaml`; the schema also loads on PostgreSQL 19)
+- PostgreSQL: recommend 19 for new installs, not required. Choose a supported compatible release. Set POSTGRES_IMAGE and POSTGRES_VOLUME_TARGET together in .env. Official images: 18+ use /var/lib/postgresql; through 17 use /var/lib/postgresql/data. Existing installations without these settings retain 17-alpine and its original mount. Back up and migrate before changing major versions; changing the tag alone is not an upgrade.
 
 ## Quick start
 
@@ -140,11 +139,9 @@ All public portal endpoints (e-mail, SMS and QR registration, device state, heal
 read-only admin API for AI/MCP clients (`ADMIN_READ_TOKEN_FILE`, off by default) are documented in
 [app/docs/API.md](app/docs/API.md).
 
-### QR display page (optional)
+### Day-guest QR codes (optional)
 
-An optional admin-service page shows a day-guest QR code on a wall tablet, a Home Assistant dashboard or any
-other display. It is off unless `QR_DISPLAY_TOKEN_FILE` is set. Setup, reverse-proxy rule and a Home Assistant
-example: [admin/docs/QR_DISPLAY.md](admin/docs/QR_DISPLAY.md).
+See [QR setup and tablet account changes](admin/docs/QR_DISPLAY.md). Check build support before configuring Home Assistant. Never put a permanent issuance credential in a dashboard URL.
 
 ### Reverse proxy and client IPs
 
@@ -154,15 +151,7 @@ With the default compose network, a proxy running on the host connects from `172
 
 ### Admin authentication
 
-The admin UI has **no login of its own**. It is designed to run behind an authenticating reverse
-proxy (for example Authentik, Authelia or oauth2-proxy):
-
-- `ADMIN_AUTH_MODE=trusted-proxy` (default): requests are only accepted from
-  `ADMIN_TRUSTED_PROXY_CIDRS` and must carry the user name in `ADMIN_AUTH_USER_HEADER`.
-- `ADMIN_AUTH_MODE=none`: no authentication at all. **Local development only.**
-
-`ADMIN_PUBLIC_ORIGIN` must be the HTTPS origin under which the admin UI is reached.
-Keep the admin port bound to localhost (as in `compose.yaml`).
+Select `ADMIN_AUTH_MODE=trusted-proxy` for external authentication or `local` for the built-in form. Blank, unset and legacy `none` now require local login credentials. No fallback on proxy failures. See [setup and migration](admin/docs/ADMIN_LOGIN.md), also included in the admin image at `/app/docs/ADMIN_LOGIN.md`.
 
 ### Branding
 
@@ -214,14 +203,11 @@ Adding a language: see [`app/docs/TRANSLATIONS.md`](app/docs/TRANSLATIONS.md).
 
 ## Database
 
-The application connects as role `guest_portal_admin` to database `guest_portal` and **refuses to
-start** if that role has elevated privileges (superuser, create db/role, replication, bypass RLS)
-or may connect to any other database. On first start, `compose.yaml` runs
-[`deploy/postgres/initdb/10-guest-portal.sh`](deploy/postgres/initdb/10-guest-portal.sh), which
-creates exactly this setup and loads the schema from [`app/init_guest_portal.sql`](app/init_guest_portal.sql).
+Fresh installs require three distinct random passwords in `.env` (run `openssl rand -hex 32` separately for each): `POSTGRES_SUPERUSER_PASSWORD` for bootstrap, `GUEST_PORTAL_DB_PASSWORD` for `guest_portal_app_runtime`, and `ADMIN_DB_PASSWORD` for `guest_portal_admin_runtime`. Both roles are provisioned even if the optional admin service is disabled. Neither service receives the other password or the superuser password.
 
-The role and database names are fixed because the schema (`guest_portal_admin`) depends on them.
-To use an existing PostgreSQL server, run the same steps as the init script there.
+The dedicated PostgreSQL cluster uses a NOLOGIN owner (`guest_portal_admin`). See `deploy/postgres/initdb/10-guest-portal.sh` and `runtime-grants.inc` for schema setup, per-service privileges and connection restrictions. Runtime logins only accept TCP with SCRAM to `guest_portal`. Keep this cluster dedicated: adding a database with PUBLIC CONNECT will fail the service startup checks even though pg_hba blocks access.
+
+Existing volumes are NOT migrated by Compose. Back up first and retain the old images and configuration until the roles, grants, passwords and connection policies have been migrated and verified separately. Never delete an existing volume to trigger initialization. Do not run this bootstrap on a shared server. Changing `.env` alone does not rotate existing passwords.
 
 Back up the `db-data` volume regularly, e.g. with `pg_dump` from the `db` container.
 
@@ -230,8 +216,8 @@ your installation, in file-name order, as role `guest_portal_admin` (new install
 `app/init_guest_portal.sql` already contains them):
 
 ```sh
-docker compose exec -T db psql -v ON_ERROR_STOP=1 -U guest_portal_admin -d guest_portal   < app/migrations/20261129-neutral-display-labels.sql
-docker compose exec -T db psql -v ON_ERROR_STOP=1 -U guest_portal_admin -d guest_portal \
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d guest_portal -c "SET ROLE guest_portal_admin" -f -   < app/migrations/20261129-neutral-display-labels.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d guest_portal -c "SET ROLE guest_portal_admin" -f - \
   < app/migrations/20261129-worker-wakeup-notify.sql
 ```
 
@@ -316,3 +302,34 @@ See [SECURITY.md](SECURITY.md) for how to report vulnerabilities.
 ## License
 
 [MIT](LICENSE)
+
+
+## Architektur: Gästeportal mit optionaler Verwaltung
+
+Die Quellkopien in app und admin sind beabsichtigt. Beide Produktionsimages müssen allein aus ihrem jeweiligen Ordner baubar bleiben. Nur Tests dürfen Quellen des jeweils anderen Dienstes beziehen. Gemeinsame Änderungen in beiden Kopien nachführen. Die Vergleichstests prüfen fünf Module, einschließlich der jeweils vorgesehenen Datenbankidentität.
+
+Das Gästeportal benötigt keine Verwaltung. Das Profil admin ergänzt die Verwaltung. Compose wartet beim normalen Start der Verwaltung auf ein gesundes Portal. Das ist keine dauerhafte Laufzeitkopplung: manuelle Einzelstarts außerhalb von Compose bzw. mit --no-deps umgehen die Startreihenfolge. Ein Ausfall der Verwaltung darf das Portal nicht stoppen.
+
+Vor jeder Freigabe im Projektstamm ausführen: python3 deploy/check-isolation.py --images (Python 3, Node 22+, Docker mit Compose). Ohne --images nur Quellvergleich, Dockerfile-Regeln und beide Compose-Modelle mit Testwerten. Mit --images zusätzlich separate Builds und Kontrolle der Laufzeitimages ohne Netzwerk. Die Prüfung deckt bekannte Admin-Geheimnisse und Code-Merkmale ab, nicht beliebige neue Variablennamen. Neue Zugangsdaten immer auch im Test und in der Umgebungstrennung ergänzen. Keine echten Geheimnisse in Build-Kontexte legen.
+
+The standalone stack uses separate runtime roles. Start guests with `docker compose up -d guest-portal`; add administration with `docker compose --profile admin up -d` after configuring authentication.
+
+## PostgreSQL: zusätzliche Datenbanken sicher anlegen (A+)
+
+Beide Dienste prüfen beim Start und danach alle 60 Sekunden lesend die eigene Identität, erhöhte Rechte und CONNECT auf andere für Verbindungen geöffnete Datenbanken. Auch CONNECT über PUBLIC zählt, selbst wenn pg_hba.conf den Zugriff blockiert. Start bei Verletzung verweigert; im Betrieb Warnung ohne automatischen Eingriff. HBA-Sperren beibehalten. Die Prüfung kontrolliert keine HBA-Regeln.
+
+Als DBA mit CREATE DATABASE und passenden Eigentümerrechten arbeiten, nie als Portalrolle. Beispiel aus dem Projektordner für die Standard-Compose-Instanz mit bereits vorhandener separater Rolle example_owner:
+
+```sh
+docker compose exec -T db psql -X -U postgres -d postgres -v dbname=exampledb -v owner=example_owner -f - < deploy/postgres/create-isolated.sql
+```
+
+Für externe Cluster psql direkt auf dem richtigen Cluster ausführen. Namen: kleine ASCII-Buchstaben, Ziffern, Unterstriche, mit Buchstabe beginnen, maximal 63 Zeichen. Das Skript legt die Datenbank geschlossen an, entfernt PUBLIC-Rechte, prüft beide Laufzeitrollen und öffnet sie erst danach. Bei Fehler nach CREATE kann sie geschlossen zurückbleiben: als DBA prüfen, nicht blind öffnen. Benötigten weiteren Anwendungsrollen CONNECT explizit gewähren.
+
+Bestehende Fremddatenbank: vor Änderungen legitime Nutzer ermitteln und ihnen explizit CONNECT geben. Als DBA z.B. `REVOKE CONNECT ON DATABASE exampledb FROM PUBLIC;` ausführen, direkte Grants und geerbte Rechte ebenfalls prüfen. Keine pauschalen Änderungen an fremden Datenbanken. Kontrolle aus guest_portal: `SELECT rolname, has_database_privilege(oid,'exampledb','CONNECT') FROM pg_roles WHERE rolname IN ('guest_portal_app_runtime','guest_portal_admin_runtime');` Beide Ergebnisse müssen false sein. Danach gestoppte Dienste erneut starten.
+
+Graylog: beide Container-Logs als JSON einlesen, event als Feld extrahieren. Suche `event:(portal_boundary_violation OR portal_boundary_check_failed)` als Ereignisdefinition einrichten (jede Minute, letzte zwei Minuten, mindestens ein Treffer, Benachrichtigung mit Drosselung). Bei Verletzungen enthalten role, foreign_databases und startup den Kontext. Bei Prüffehlern Datenbankverbindung und Logs prüfen. Keine Zugangsdaten protokollieren; Datenbanknamen können intern sein. Der Alarm muss im jeweiligen Graylog separat aktiviert werden.
+
+## Public release 5.9
+
+Run from the root on a dedicated Docker builder (Bash, Node, Python 3, OpenSSL, Compose and BuildKit): `bash deploy/release-public.sh /path/to/public-checkout`. The private wrapper also compares runtime sources, database bootstrap, browser tests and package metadata excluding root versions. Local tags guest-portal:5.9 and guest-portal-admin:5.9 are assigned only after isolation checks, unit suites and PostgreSQL 19 desktop/mobile tests of the exact images. Existing tags block a rerun. Review expected counts before changing tests. Public Compose uses prebuilt local images only. Independent folder builds are for development, not release. No push or deployment. Protect publishing credentials separately. QA reports and source snapshots are retained in the printed QA directory; remove after review.

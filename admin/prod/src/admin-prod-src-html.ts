@@ -214,7 +214,7 @@ export function page(
       <p class="intro">
         ${t("html.issue_accesses_review_operations_in_history")}
       </p>
-      <p class="actor">${actorText}</p>
+      <p class="actor">${actorText}</p>${actor.source === "local" ? '\n      <form method="post" action="/logout"><button>Abmelden</button></form>' : ''}
     </header>
 
 

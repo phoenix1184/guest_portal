@@ -1,3 +1,4 @@
+import { authenticated } from "./admin-prod-src-actor.js";
 import { createHash, randomBytes } from "node:crypto";
 import type { RequestActor } from "./admin-prod-src-actor.js";
 import type { GodmodeCredentials } from "./admin-prod-src-godmode-credentials.js";
@@ -15,7 +16,7 @@ type Budget = { used: number; expiresAt: number };
 function principal(actor: RequestActor): string | null {
   if (!actor || typeof actor !== "object") return null;
   const subject = actor.subject;
-  return actor.source === "trusted-proxy" && typeof subject === "string" &&
+  return authenticated(actor) && typeof subject === "string" &&
     subject === actor.username && subject.length > 0 && subject.length <= 256 &&
     subject === subject.trim() && !/[\u0000-\u001f\u007f,]/u.test(subject)
     ? subject : null;

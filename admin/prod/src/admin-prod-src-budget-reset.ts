@@ -1,3 +1,4 @@
+import { authenticated } from "./admin-prod-src-actor.js";
 import { isSameOriginAdminAction } from "./admin-prod-src-same-origin-action.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
@@ -19,7 +20,7 @@ export function registerBudgetResetRoute(scope: FastifyInstance, options: {
     config: { rateLimit: { max: 3, timeWindow: "1 minute" } }
   }, async (request, reply) => {
     const actor = getRequestActor(request.headers);
-    if (!options.authorize(request) || actor.source !== "trusted-proxy" || !actor.subject || actor.subject.length > 256 ||
+    if (!options.authorize(request) || !authenticated(actor) || !actor.subject || actor.subject.length > 256 ||
         !isSameOriginAdminAction(request.headers, process.env.ADMIN_PUBLIC_ORIGIN?.trim(), BUDGET_RESET_ACTION)) {
       return reply.code(403).send({ error: t("msg.unlocked_same_origin_superadmin_action_required") });
     }

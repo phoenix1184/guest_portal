@@ -40,10 +40,7 @@ export function allowConsole(page, pattern) {
   page.__e2eAllowedConsole.push(pattern);
 }
 
-/** State-changing tests run once (desktop); read-only tests run on desktop and mobile. */
-export function desktopOnly(testInfo) {
-  test.skip(testInfo.project.name !== "desktop", "changes shared state, runs on desktop only");
-}
+
 
 export async function mock(path, body) {
   const response = await fetch(MOCKS + path, body === undefined ? {} : {

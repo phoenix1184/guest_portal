@@ -1,3 +1,4 @@
+import { authenticated } from "./admin-prod-src-actor.js";
 import { isSameOriginAdminAction } from "./admin-prod-src-same-origin-action.js";
 import { browserMessagesPrelude, escapeHtmlAttribute, languageSwitchHtml, registerLanguageHook, runtimeConfigScript, t } from "./admin-prod-src-i18n.js";
 import { loadAdminStylesheet } from "./admin-prod-src-stylesheet.js";
@@ -10,8 +11,10 @@ import { registerAccessExtensionRoutes } from "./admin-prod-src-access-extension
 import { holidayApprovalBrowserScript, holidayApprovalPageBody, registerHolidayApprovalRoutes } from "./admin-prod-src-holiday-approval.js";
 import { dashboardBrowserScript, dashboardHtml } from "./admin-prod-src-views.js";
 import { readApiToken, registerReadApi } from "./admin-prod-src-read-api.js";
-import { qrDisplayToken, registerQrDisplay } from "./admin-prod-src-qr-display.js";
-import { getLifecycleByTokenId, issueQr } from "./admin-prod-src-qr-service.js";
+import { readFileSync as readIssuerFile } from "node:fs";
+import { createHash as issuerHash, timingSafeEqual as issuerEqual } from "node:crypto";
+import QRCode from "qrcode";
+import { issueQr } from "./admin-prod-src-qr-service.js";
 import { registerGuestRoutes } from "./admin-prod-src-guest-routes.js";
 import { registerAdminAuthGuard } from "./admin-prod-src-auth-guard.js";
 import { registerGodmodeRoutes } from "./admin-prod-src-godmode-routes.js";
@@ -186,7 +189,7 @@ app.addHook("onClose", async () => {
 
 app.get("/api/maintenance/router-reconciliation", async (request, reply) => {
   const actor = getRequestActor(request.headers);
-  if (actor.source !== "trusted-proxy" || !actor.subject) {
+  if (!authenticated(actor) || !actor.subject) {
     return reply.code(403).send({ error: t("msg.authenticated_administration_required") });
   }
   const status = (await liveRouterReconciliation?.service.getStatus()) ?? null;
@@ -198,7 +201,7 @@ app.post<{ Body: unknown }>("/api/maintenance/router-reconciliation/refresh", {
   config: { rateLimit: { max: 2, timeWindow: "1 minute" } }
 }, async (request, reply) => {
   const actor = getRequestActor(request.headers);
-  if (actor.source !== "trusted-proxy" || !actor.subject || actor.subject.length > 256 ||
+  if (!authenticated(actor) || !actor.subject || actor.subject.length > 256 ||
       !isSameOriginAdminAction(request.headers, process.env.ADMIN_PUBLIC_ORIGIN?.trim(), "refresh-router-state")) {
     return reply.code(403).send({ error: t("msg.authenticated_same_origin_admin_action_required_2") });
   }
@@ -305,13 +308,18 @@ app.get("/admin.js", async (request, reply) => sendBrowserScript(request, reply,
 
 registerGuestRoutes(app);
 registerReadApi(app, pool, readApiToken());
-registerQrDisplay(app, { issue: issueQr, lifecycle: getLifecycleByTokenId }, {
-  token: qrDisplayToken(),
-  publicBaseUrl: config.qr.publicBaseUrl,
-  adminOrigin: process.env.ADMIN_PUBLIC_ORIGIN?.trim(),
-  frameAncestors: process.env.QR_DISPLAY_FRAME_ANCESTORS?.trim() || "'none'",
-  hostGuestName: "Homeassistant", wifiSsid: process.env.GUEST_WIFI_SSID?.trim() || "",
-  ttlMinutes: config.qr.tokenTtlMinutes
+const issuerFile = process.env.HA_QR_ISSUE_TOKEN_FILE;
+const issuerKey = issuerFile ? readIssuerFile(issuerFile, "utf8").trim() : "";
+if (issuerFile && !/^[0-9a-f]{64}$/.test(issuerKey)) throw new Error("Invalid QR issuer configuration");
+app.post("/api/ha/qr/issue", { bodyLimit: 1024, config: { rateLimit: { max: 6, timeWindow: "1 minute" } } }, async (request, reply) => {
+  reply.header("Cache-Control", "no-store");
+  const auth = request.headers.authorization || "";
+  const digest = (s: string) => issuerHash("sha256").update(s).digest();
+  if (!issuerKey || !issuerEqual(digest(auth), digest(`Bearer ${issuerKey}`))) return reply.code(401).send({error:"Unauthorized"});
+  if (request.headers.origin !== undefined || request.headers["sec-fetch-mode"] !== undefined || request.raw.url !== "/api/ha/qr/issue" || request.body !== undefined) return reply.code(400).send({error:"Invalid request"});
+  const issued = await issueQr("day", "Homeassistant");
+  const svg = await QRCode.toString(new URL(`/qr/${issued.rawToken}`, config.qr.publicBaseUrl).toString(), {type:"svg", errorCorrectionLevel:"M", margin:4});
+  return reply.send({qrSvgBase64:Buffer.from(svg).toString("base64"), expiresAt:issued.expiresAt});
 });
 
 app.setErrorHandler((error, request, reply) => {

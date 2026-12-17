@@ -15,13 +15,14 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${E2E_DB_SUPERUSER_PASSWORD:?}
       POSTGRES_DB: postgres
+      ADMIN_DB_PASSWORD: ${E2E_ADMIN_DB_PASSWORD:?}
       GUEST_PORTAL_DB_PASSWORD: ${E2E_DB_PASSWORD:?}
     volumes:
       - ../../../deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
       - ../../init_guest_portal.sql:/guest-portal/init_guest_portal.sql:ro
       - ./fixtures:/e2e/fixtures:ro
     tmpfs:
-      - /var/lib/postgresql/data
+      - ${E2E_POSTGRES_TARGET:-/var/lib/postgresql}
     healthcheck:
       # TCP only answers after the init scripts have finished (they run on the socket only).
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d guest_portal"]
@@ -69,7 +70,7 @@ services:
     tmpfs:
       - /tmp:size=16m,mode=1777,noexec,nosuid,nodev
     volumes:
-      - ${E2E_SECRET_DIR:?}:/run/e2e-secrets:ro
+      - ${E2E_ADMIN_SECRET_DIR:?}:/run/e2e-secrets:ro
     depends_on:
       db:
         condition: service_healthy
@@ -94,7 +95,7 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       POSTGRES_DB: guest_portal
-      POSTGRES_USER: guest_portal_admin
+      POSTGRES_USER: guest_portal_admin_runtime
       # secrets as files, like Docker/Compose secrets in production
       POSTGRES_PASSWORD_FILE: /run/e2e-secrets/db_password
       MIKROTIK_BASE_URL: http://mocks:8080/rest
@@ -169,7 +170,7 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       POSTGRES_DB: guest_portal
-      POSTGRES_USER: guest_portal_admin
+      POSTGRES_USER: guest_portal_app_runtime
       # secrets as files, like Docker/Compose secrets in production
       POSTGRES_PASSWORD_FILE: /run/e2e-secrets/db_password
       SMTP_HOST: mocks

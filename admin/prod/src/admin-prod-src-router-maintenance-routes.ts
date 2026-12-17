@@ -1,3 +1,4 @@
+import { authenticated } from "./admin-prod-src-actor.js";
 import { isSameOriginAdminAction } from "./admin-prod-src-same-origin-action.js";
 import { type MessageKey, t } from "./admin-prod-src-i18n.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -110,7 +111,7 @@ export function registerRouterMaintenanceRoutes(app: FastifyInstance, options: {
     scope.addHook('preHandler', async (request,reply) => {
       try {
         const actor = getRequestActor(request.headers);
-        if (actor.source === 'trusted-proxy' && actor.subject && !actor.subject.startsWith('system:') && options.authorize(request) === true) {
+        if (authenticated(actor) && actor.subject && !actor.subject.startsWith('system:') && options.authorize(request) === true) {
           actors.set(request,actor.subject); return;
         }
       } catch { /* Authorization failure is always closed. */ }
