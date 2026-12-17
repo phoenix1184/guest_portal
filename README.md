@@ -304,31 +304,31 @@ See [SECURITY.md](SECURITY.md) for how to report vulnerabilities.
 [MIT](LICENSE)
 
 
-## Architektur: Gästeportal mit optionaler Verwaltung
+## Architecture: guest portal with optional administration
 
-Die Quellkopien in app und admin sind beabsichtigt. Beide Produktionsimages müssen allein aus ihrem jeweiligen Ordner baubar bleiben. Nur Tests dürfen Quellen des jeweils anderen Dienstes beziehen. Gemeinsame Änderungen in beiden Kopien nachführen. Die Vergleichstests prüfen fünf Module, einschließlich der jeweils vorgesehenen Datenbankidentität.
+The source copies in `app` and `admin` are intentional. Both production images must be buildable from their own folder alone. Only tests may pull in sources from the other service. Apply shared changes to both copies. The comparison tests check five modules, including the intended database identity of each service.
 
-Das Gästeportal benötigt keine Verwaltung. Das Profil admin ergänzt die Verwaltung. Compose wartet beim normalen Start der Verwaltung auf ein gesundes Portal. Das ist keine dauerhafte Laufzeitkopplung: manuelle Einzelstarts außerhalb von Compose bzw. mit --no-deps umgehen die Startreihenfolge. Ein Ausfall der Verwaltung darf das Portal nicht stoppen.
+The guest portal does not need the administration. The `admin` profile adds it. On a normal start Compose makes the administration wait for a healthy portal. This is not a permanent runtime dependency: manual single starts outside Compose, or with `--no-deps`, bypass the start order. A failure of the administration must never stop the portal.
 
-Vor jeder Freigabe im Projektstamm ausführen: python3 deploy/check-isolation.py --images (Python 3, Node 22+, Docker mit Compose). Ohne --images nur Quellvergleich, Dockerfile-Regeln und beide Compose-Modelle mit Testwerten. Mit --images zusätzlich separate Builds und Kontrolle der Laufzeitimages ohne Netzwerk. Die Prüfung deckt bekannte Admin-Geheimnisse und Code-Merkmale ab, nicht beliebige neue Variablennamen. Neue Zugangsdaten immer auch im Test und in der Umgebungstrennung ergänzen. Keine echten Geheimnisse in Build-Kontexte legen.
+Run before every release, from the project root: `python3 deploy/check-isolation.py --images` (Python 3, Node 22+, Docker with Compose). Without `--images` it only compares sources, checks the Dockerfile rules and validates both Compose models with test values. With `--images` it additionally builds the images separately and inspects the runtime images without network access. The check covers known admin secrets and code characteristics, not arbitrary new variable names. Always add new credentials to the test and to the environment separation as well. Never put real secrets into build contexts.
 
 The standalone stack uses separate runtime roles. Start guests with `docker compose up -d guest-portal`; add administration with `docker compose --profile admin up -d` after configuring authentication.
 
-## PostgreSQL: zusätzliche Datenbanken sicher anlegen (A+)
+## PostgreSQL: creating additional databases safely (A+)
 
-Beide Dienste prüfen beim Start und danach alle 60 Sekunden lesend die eigene Identität, erhöhte Rechte und CONNECT auf andere für Verbindungen geöffnete Datenbanken. Auch CONNECT über PUBLIC zählt, selbst wenn pg_hba.conf den Zugriff blockiert. Start bei Verletzung verweigert; im Betrieb Warnung ohne automatischen Eingriff. HBA-Sperren beibehalten. Die Prüfung kontrolliert keine HBA-Regeln.
+Both services read their own identity, elevated privileges and CONNECT on other databases that are open for connections, at startup and every 60 seconds afterwards. CONNECT through PUBLIC counts too, even if `pg_hba.conf` blocks the access. On a violation the start is refused; during operation a warning is logged without automatic intervention. Keep the HBA restrictions. The check does not inspect HBA rules.
 
-Als DBA mit CREATE DATABASE und passenden Eigentümerrechten arbeiten, nie als Portalrolle. Beispiel aus dem Projektordner für die Standard-Compose-Instanz mit bereits vorhandener separater Rolle example_owner:
+Work as a DBA with CREATE DATABASE and suitable ownership rights, never as the portal role. Example from the project folder for the standard Compose instance with an existing separate role `example_owner`:
 
 ```sh
 docker compose exec -T db psql -X -U postgres -d postgres -v dbname=exampledb -v owner=example_owner -f - < deploy/postgres/create-isolated.sql
 ```
 
-Für externe Cluster psql direkt auf dem richtigen Cluster ausführen. Namen: kleine ASCII-Buchstaben, Ziffern, Unterstriche, mit Buchstabe beginnen, maximal 63 Zeichen. Das Skript legt die Datenbank geschlossen an, entfernt PUBLIC-Rechte, prüft beide Laufzeitrollen und öffnet sie erst danach. Bei Fehler nach CREATE kann sie geschlossen zurückbleiben: als DBA prüfen, nicht blind öffnen. Benötigten weiteren Anwendungsrollen CONNECT explizit gewähren.
+For external clusters, run `psql` directly against the right cluster. Names: lowercase ASCII letters, digits and underscores, starting with a letter, at most 63 characters. The script creates the database closed, removes PUBLIC privileges, checks both runtime roles and only then opens it. If it fails after CREATE, the database may stay closed: check as a DBA, do not open it blindly. Explicitly grant CONNECT to any further application roles that need it.
 
-Bestehende Fremddatenbank: vor Änderungen legitime Nutzer ermitteln und ihnen explizit CONNECT geben. Als DBA z.B. `REVOKE CONNECT ON DATABASE exampledb FROM PUBLIC;` ausführen, direkte Grants und geerbte Rechte ebenfalls prüfen. Keine pauschalen Änderungen an fremden Datenbanken. Kontrolle aus guest_portal: `SELECT rolname, has_database_privilege(oid,'exampledb','CONNECT') FROM pg_roles WHERE rolname IN ('guest_portal_app_runtime','guest_portal_admin_runtime');` Beide Ergebnisse müssen false sein. Danach gestoppte Dienste erneut starten.
+Existing foreign database: identify the legitimate users first and give them CONNECT explicitly. As a DBA, for example run `REVOKE CONNECT ON DATABASE exampledb FROM PUBLIC;` and also check direct grants and inherited privileges. Make no blanket changes to databases that belong to others. Check from `guest_portal`: `SELECT rolname, has_database_privilege(oid,'exampledb','CONNECT') FROM pg_roles WHERE rolname IN ('guest_portal_app_runtime','guest_portal_admin_runtime');` Both results must be false. Then restart the stopped services.
 
-Graylog: beide Container-Logs als JSON einlesen, event als Feld extrahieren. Suche `event:(portal_boundary_violation OR portal_boundary_check_failed)` als Ereignisdefinition einrichten (jede Minute, letzte zwei Minuten, mindestens ein Treffer, Benachrichtigung mit Drosselung). Bei Verletzungen enthalten role, foreign_databases und startup den Kontext. Bei Prüffehlern Datenbankverbindung und Logs prüfen. Keine Zugangsdaten protokollieren; Datenbanknamen können intern sein. Der Alarm muss im jeweiligen Graylog separat aktiviert werden.
+Graylog: ingest both container logs as JSON and extract `event` as a field. Set up the search `event:(portal_boundary_violation OR portal_boundary_check_failed)` as an event definition (every minute, last two minutes, at least one hit, notification with throttling). For violations, `role`, `foreign_databases` and `startup` carry the context. For check failures, verify the database connection and the logs. Never log credentials; database names may be internal. The alert must be enabled separately in each Graylog instance.
 
 ## Public release 5.9
 

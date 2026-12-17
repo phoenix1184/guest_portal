@@ -23,12 +23,12 @@ async function main(): Promise<void> {
 
   process.stdout.write(
     [
-      "QR Tagesgast-Testzugang erstellt.",
-      `Token-ID: ${qr.qrAccessTokenId}`,
+      "QR day-guest test access created.",
+      `Token ID: ${qr.qrAccessTokenId}`,
       `Valid until: ${qr.expiresAt.toISOString()}`,
       "",
-      "QR-Link ist sensitiv.",
-      "Nicht in Chat, Git, Logs, Screenshots oder Dokumentation kopieren.",
+      "The QR link is sensitive.",
+      "Do not copy it into chat, Git, logs, screenshots or documentation.",
       "Show only locally on a trusted screen and scan with the test device.",
       "",
       qrUrl
@@ -57,7 +57,7 @@ async function run(): Promise<void> {
     const message =
       failure instanceof Error
         ? failure.message
-        : "Unbekannter Fehler beim Erstellen des QR-Testzugangs.";
+        : "Unknown error while creating the QR test access.";
 
     process.stderr.write(
       `Error: QR day-guest test access could not be created: ${message}\n`
