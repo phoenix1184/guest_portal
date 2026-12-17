@@ -97,24 +97,24 @@ chmod 755 "$WORK_DIR" "$E2E_CERT_DIR"
 chmod 644 "$E2E_CERT_DIR/key.pem" "$E2E_CERT_DIR/cert.pem"
 
 info "building portal and admin image from the current sources"
-docker build -q -t "$E2E_PORTAL_IMAGE" "$PORTAL_ROOT/app" >/dev/null || fail "Portal-Image-Build fehlgeschlagen."
-docker build -q -t "$E2E_ADMIN_IMAGE" "$PORTAL_ROOT/admin" >/dev/null || fail "Admin-Image-Build fehlgeschlagen."
+docker build -q -t "$E2E_PORTAL_IMAGE" "$PORTAL_ROOT/app" >/dev/null || fail "Portal image build failed."
+docker build -q -t "$E2E_ADMIN_IMAGE" "$PORTAL_ROOT/admin" >/dev/null || fail "Admin image build failed."
 info "building test runner (Playwright + Chromium)"
 docker build --label local.diskguard=disposable -q -t "$E2E_RUNNER_IMAGE" -f "$E2E_DIR/runner/Dockerfile" "$E2E_DIR" >/dev/null ||
-  fail "Runner-Image-Build fehlgeschlagen."
+  fail "Runner image build failed."
 
-info "starte Teststand"
+info "starting the test stack"
 $COMPOSE --profile run down -v --remove-orphans >/dev/null 2>&1 || true
 $COMPOSE up -d --wait db mocks admin portal || {
   $COMPOSE logs --no-color --tail 80 >&2 || true
   fail "Test stack did not start."
 }
-info "lade Testdaten"
+info "loading test data"
 $COMPOSE exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d guest_portal -f /e2e/fixtures/otp-privileges.sql || fail "OTP privileges"
 $COMPOSE exec -T db psql -q -v ON_ERROR_STOP=1 -U postgres -d guest_portal \
   -f /e2e/fixtures/seed.sql >/dev/null || fail "Test data could not be loaded."
 
-info "starte Browser-Tests"
+info "starting browser tests"
 set +e
 $COMPOSE --profile run run --name "$PROJECT-runner" runner npx playwright test "$@"
 rc=$?
@@ -135,7 +135,7 @@ for service in portal admin; do
   if [ "$code" = 0 ] && [ "$seconds" -lt 9 ]; then
     info "Shutdown $service: clean (exit 0, ${seconds}s)"
   else
-    info "Shutdown $service: NICHT clean (exit $code, ${seconds}s)"
+    info "Shutdown $service: not clean (exit $code, ${seconds}s)"
     rc=1
   fi
 done

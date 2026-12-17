@@ -90,8 +90,9 @@ cp .env.example .env
 # generate the encryption key:
 openssl rand -hex 32        # -> HOTSPOT_CREDENTIAL_ENCRYPTION_KEY
 
-docker compose up -d --build                  # database + guest portal
-docker compose --profile admin up -d --build  # + admin UI (optional)
+# Load the release images locally or run bash deploy/release.sh first.
+docker compose up -d                  # database + guest portal
+docker compose --profile admin up -d  # + admin UI (optional)
 ```
 
 The portal listens on `127.0.0.1:3000`, the admin UI on `127.0.0.1:3001`. Point your reverse proxy

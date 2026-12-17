@@ -21,12 +21,7 @@ docker build -t guest-portal:local app
 docker build -t guest-portal-admin:local admin
 ```
 
-or together with the database via Compose:
-
-```sh
-docker compose build                    # portal
-docker compose --profile admin build    # portal + admin
-```
+For Compose deployments, use the verified images described in the public release section below.
 
 Only the `runtime` stage (the last stage) is built by default. Expected size is about 150 MB per image,
 most of it is the Node.js binary itself.
@@ -164,4 +159,6 @@ docker exec <container> node -e 'console.log(process.versions.node)'
 
 ## Public release 5.9
 
-Run from the root on a dedicated Docker builder (Bash, Node, Python 3, OpenSSL, Compose and BuildKit): `bash deploy/release-public.sh /path/to/public-checkout`. The private wrapper also compares runtime sources, database bootstrap, browser tests and package metadata excluding root versions. Local tags guest-portal:5.9 and guest-portal-admin:5.9 are assigned only after isolation checks, unit suites and PostgreSQL 19 desktop/mobile tests of the exact images. Existing tags block a rerun. Review expected counts before changing tests. Public Compose uses prebuilt local images only. Independent folder builds are for development, not release. No push or deployment. Protect publishing credentials separately. QA reports and source snapshots are retained in the printed QA directory; remove after review.
+From a clean checkout, run `bash deploy/release.sh --verify-only` on a dedicated Docker builder with Bash, Node.js, Python 3, OpenSSL, Compose and BuildKit. This checks isolation, dependencies, both test suites and desktop and mobile workflows against separate PostgreSQL 19 databases. It leaves existing release tags intact. Review the logs in the printed QA directory.
+
+Run `bash deploy/release.sh` on a builder without conflicting tags to repeat verification and tag the tested images as `guest-portal:5.9` and `guest-portal-admin:5.9`. This does not publish or deploy them. Compose expects these images locally; load both for an installation with administration. Development builds tagged `local` are not release artifacts.

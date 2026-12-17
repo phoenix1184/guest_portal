@@ -37,9 +37,8 @@ services:
 
   guest-portal:
     container_name: guest-portal
-    image: ${GUEST_PORTAL_IMAGE:-guest-portal:local}
-    build:
-      context: ./app
+    image: ${GUEST_PORTAL_IMAGE:-guest-portal:5.9}
+    pull_policy: never
     restart: unless-stopped
     depends_on:
       db:
@@ -97,9 +96,8 @@ services:
 
   admin:
     container_name: guest-portal-admin
-    image: ${GUEST_PORTAL_ADMIN_IMAGE:-guest-portal-admin:local}
-    build:
-      context: ./admin
+    image: ${GUEST_PORTAL_ADMIN_IMAGE:-guest-portal-admin:5.9}
+    pull_policy: never
     profiles: ["admin"]
     restart: unless-stopped
     depends_on:

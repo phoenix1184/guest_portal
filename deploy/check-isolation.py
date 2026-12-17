@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as tmp:
         for name in set(services)-{'db'}:
             svc=services[name]
             require(svc['read_only'] and 'ALL' in svc['cap_drop'] and 'no-new-privileges:true' in svc['security_opt'],name+' isolation')
-            require(Path(svc['build']['context'])==path/('app' if name=='guest-portal' else 'admin'),name+' context')
+            require('build' not in svc and svc['image']==('guest-portal' if name=='guest-portal' else 'guest-portal-admin')+':5.9' and svc['pull_policy']=='never',name+' gated image')
             env=svc['environment']
             is_app=name=='guest-portal'
             require(env['POSTGRES_USER']=='guest_portal_'+('app' if is_app else 'admin')+'_runtime',name+' DB identity')
