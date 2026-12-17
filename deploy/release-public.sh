@@ -1,4 +1,8 @@
 #!/bin/bash
+if [ -x /usr/local/bin/diskguard ] && [ "${DG_SCRIPT:-}" != "$0" ]; then
+  exec /usr/local/bin/diskguard build env DG_SCRIPT="$0" bash "$0" "$@"
+fi
+unset DG_SCRIPT
 set -euo pipefail
 pub=$(realpath "${1:?public checkout required}")
 cd "$(dirname "$0")/.."

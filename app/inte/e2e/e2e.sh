@@ -1,4 +1,8 @@
 #!/bin/sh
+if [ -x /usr/local/bin/diskguard ] && [ "${DG_SCRIPT:-}" != "$0" ]; then
+  exec /usr/local/bin/diskguard build env DG_SCRIPT="$0" sh "$0" "$@"
+fi
+unset DG_SCRIPT
 # Browser end-to-end tests (Playwright) against an isolated test stack.
 #
 #   app/inte/e2e/e2e.sh                       # all tests
@@ -96,7 +100,7 @@ info "building portal and admin image from the current sources"
 docker build -q -t "$E2E_PORTAL_IMAGE" "$PORTAL_ROOT/app" >/dev/null || fail "Portal-Image-Build fehlgeschlagen."
 docker build -q -t "$E2E_ADMIN_IMAGE" "$PORTAL_ROOT/admin" >/dev/null || fail "Admin-Image-Build fehlgeschlagen."
 info "building test runner (Playwright + Chromium)"
-docker build -q -t "$E2E_RUNNER_IMAGE" -f "$E2E_DIR/runner/Dockerfile" "$E2E_DIR" >/dev/null ||
+docker build --label local.diskguard=disposable -q -t "$E2E_RUNNER_IMAGE" -f "$E2E_DIR/runner/Dockerfile" "$E2E_DIR" >/dev/null ||
   fail "Runner-Image-Build fehlgeschlagen."
 
 info "starte Teststand"

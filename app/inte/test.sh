@@ -1,4 +1,8 @@
 #!/bin/sh
+if [ -x /usr/local/bin/diskguard ] && [ "${DG_SCRIPT:-}" != "$0" ]; then
+  exec /usr/local/bin/diskguard build env DG_SCRIPT="$0" sh "$0" "$@"
+fi
+unset DG_SCRIPT
 set -eu
 
 APP_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
