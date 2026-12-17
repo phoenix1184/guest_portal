@@ -1092,6 +1092,11 @@ export const en = {
   "ui.budget_reset_done": "Reset: {email} email/QR counters and {sms} SMS counters cleared.",
   "ui.budget_reset_failed": "Reset failed. Reload the status.",
   "msg.budget_reset_failed": "The limits could not be reset.",
+  "login.username": "Username",
+  "login.password": "Password",
+  "login.submit": "Sign in",
+  "login.wait": "Please wait a minute.",
+  "login.failed": "Sign-in failed.",
 } as const;
 
 export type MessageKey = keyof typeof en;

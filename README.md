@@ -203,6 +203,8 @@ Adding a language: see [`app/docs/TRANSLATIONS.md`](app/docs/TRANSLATIONS.md).
 
 ## Database
 
+Additional databases on the same cluster and the startup isolation check: [app/docs/DATABASE_ISOLATION.md](app/docs/DATABASE_ISOLATION.md).
+
 Fresh installs require three distinct random passwords in `.env` (run `openssl rand -hex 32` separately for each): `POSTGRES_SUPERUSER_PASSWORD` for bootstrap, `GUEST_PORTAL_DB_PASSWORD` for `guest_portal_app_runtime`, and `ADMIN_DB_PASSWORD` for `guest_portal_admin_runtime`. Both roles are provisioned even if the optional admin service is disabled. Neither service receives the other password or the superuser password.
 
 The dedicated PostgreSQL cluster uses a NOLOGIN owner (`guest_portal_admin`). See `deploy/postgres/initdb/10-guest-portal.sh` and `runtime-grants.inc` for schema setup, per-service privileges and connection restrictions. Runtime logins only accept TCP with SCRAM to `guest_portal`. Keep this cluster dedicated: adding a database with PUBLIC CONNECT will fail the service startup checks even though pg_hba blocks access.
@@ -222,6 +224,8 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d guest_portal -c
 ```
 
 ## Development
+
+Architecture and the source-copy rule: [app/docs/ARCHITECTURE.md](app/docs/ARCHITECTURE.md). Release procedure: [app/docs/BUILDING.md](app/docs/BUILDING.md#public-release-59).
 
 ```sh
 # build images
@@ -302,34 +306,3 @@ See [SECURITY.md](SECURITY.md) for how to report vulnerabilities.
 ## License
 
 [MIT](LICENSE)
-
-
-## Architecture: guest portal with optional administration
-
-The source copies in `app` and `admin` are intentional. Both production images must be buildable from their own folder alone. Only tests may pull in sources from the other service. Apply shared changes to both copies. The comparison tests check five modules, including the intended database identity of each service.
-
-The guest portal does not need the administration. The `admin` profile adds it. On a normal start Compose makes the administration wait for a healthy portal. This is not a permanent runtime dependency: manual single starts outside Compose, or with `--no-deps`, bypass the start order. A failure of the administration must never stop the portal.
-
-Run before every release, from the project root: `python3 deploy/check-isolation.py --images` (Python 3, Node 22+, Docker with Compose). Without `--images` it only compares sources, checks the Dockerfile rules and validates both Compose models with test values. With `--images` it additionally builds the images separately and inspects the runtime images without network access. The check covers known admin secrets and code characteristics, not arbitrary new variable names. Always add new credentials to the test and to the environment separation as well. Never put real secrets into build contexts.
-
-The standalone stack uses separate runtime roles. Start guests with `docker compose up -d guest-portal`; add administration with `docker compose --profile admin up -d` after configuring authentication.
-
-## PostgreSQL: creating additional databases safely (A+)
-
-Both services read their own identity, elevated privileges and CONNECT on other databases that are open for connections, at startup and every 60 seconds afterwards. CONNECT through PUBLIC counts too, even if `pg_hba.conf` blocks the access. On a violation the start is refused; during operation a warning is logged without automatic intervention. Keep the HBA restrictions. The check does not inspect HBA rules.
-
-Work as a DBA with CREATE DATABASE and suitable ownership rights, never as the portal role. Example from the project folder for the standard Compose instance with an existing separate role `example_owner`:
-
-```sh
-docker compose exec -T db psql -X -U postgres -d postgres -v dbname=exampledb -v owner=example_owner -f - < deploy/postgres/create-isolated.sql
-```
-
-For external clusters, run `psql` directly against the right cluster. Names: lowercase ASCII letters, digits and underscores, starting with a letter, at most 63 characters. The script creates the database closed, removes PUBLIC privileges, checks both runtime roles and only then opens it. If it fails after CREATE, the database may stay closed: check as a DBA, do not open it blindly. Explicitly grant CONNECT to any further application roles that need it.
-
-Existing foreign database: identify the legitimate users first and give them CONNECT explicitly. As a DBA, for example run `REVOKE CONNECT ON DATABASE exampledb FROM PUBLIC;` and also check direct grants and inherited privileges. Make no blanket changes to databases that belong to others. Check from `guest_portal`: `SELECT rolname, has_database_privilege(oid,'exampledb','CONNECT') FROM pg_roles WHERE rolname IN ('guest_portal_app_runtime','guest_portal_admin_runtime');` Both results must be false. Then restart the stopped services.
-
-Graylog: ingest both container logs as JSON and extract `event` as a field. Set up the search `event:(portal_boundary_violation OR portal_boundary_check_failed)` as an event definition (every minute, last two minutes, at least one hit, notification with throttling). For violations, `role`, `foreign_databases` and `startup` carry the context. For check failures, verify the database connection and the logs. Never log credentials; database names may be internal. The alert must be enabled separately in each Graylog instance.
-
-## Public release 5.9
-
-Run from the root on a dedicated Docker builder (Bash, Node, Python 3, OpenSSL, Compose and BuildKit): `bash deploy/release-public.sh /path/to/public-checkout`. The private wrapper also compares runtime sources, database bootstrap, browser tests and package metadata excluding root versions. Local tags guest-portal:5.9 and guest-portal-admin:5.9 are assigned only after isolation checks, unit suites and PostgreSQL 19 desktop/mobile tests of the exact images. Existing tags block a rerun. Review expected counts before changing tests. Public Compose uses prebuilt local images only. Independent folder builds are for development, not release. No push or deployment. Protect publishing credentials separately. QA reports and source snapshots are retained in the printed QA directory; remove after review.

@@ -1092,4 +1092,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ui.budget_reset_done": "Zurückgesetzt: {email} E-Mail-/QR-Zähler und {sms} SMS-Zähler gelöscht.",
   "ui.budget_reset_failed": "Zurücksetzen fehlgeschlagen. Status neu laden.",
   "msg.budget_reset_failed": "Die Limits konnten nicht zurückgesetzt werden.",
+  "login.username": "Benutzername",
+  "login.password": "Passwort",
+  "login.submit": "Anmelden",
+  "login.wait": "Bitte eine Minute warten.",
+  "login.failed": "Anmeldung fehlgeschlagen.",
 };

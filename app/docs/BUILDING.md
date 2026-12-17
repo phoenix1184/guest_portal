@@ -161,3 +161,7 @@ docker exec <container> node -e 'console.log(process.versions.node)'
 | `ENOENT … public/…` at runtime | bundle not written to the same path as the `tsc` output, check `--outbase`/`--outfile` |
 | admin `test` build fails with `app_source` not found | pass `--build-context app_source=app` |
 | `exec: "sh": executable file not found` | intended: the images contain no shell. Use `docker exec <container> node -e '…'` and exec-form health checks |
+
+## Public release 5.9
+
+Run from the root on a dedicated Docker builder (Bash, Node, Python 3, OpenSSL, Compose and BuildKit): `bash deploy/release-public.sh /path/to/public-checkout`. The private wrapper also compares runtime sources, database bootstrap, browser tests and package metadata excluding root versions. Local tags guest-portal:5.9 and guest-portal-admin:5.9 are assigned only after isolation checks, unit suites and PostgreSQL 19 desktop/mobile tests of the exact images. Existing tags block a rerun. Review expected counts before changing tests. Public Compose uses prebuilt local images only. Independent folder builds are for development, not release. No push or deployment. Protect publishing credentials separately. QA reports and source snapshots are retained in the printed QA directory; remove after review.

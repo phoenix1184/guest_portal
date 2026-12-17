@@ -2,19 +2,22 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { localActors } from './admin-prod-src-actor.js';
+import { resolveRequestLanguage, tl, type Language } from './admin-prod-src-i18n.js';
 
 function value(name:string) {
   const direct = process.env[name], file = process.env[name+'_FILE'];
   if (!!direct === !!file) throw new Error(`Set exactly one of ${name} or ${name}_FILE`);
   return file ? readFileSync(file,'utf8').replace(/\r?\n$/, '') : direct!;
 }
-const page = (error='') => `<!doctype html><html lang="de"><meta charset="utf-8">
+const page = (lang:Language, error='') => `<!doctype html><html lang="${lang}"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin · Login</title>
 <style>body{background:#edf3f7;color:#152840;font:1rem system-ui;padding:6vh 1rem}main{margin:auto;max-width:22rem;background:white;padding:2rem;border-radius:1rem;box-shadow:0 12px 40px #1231}input,button{box-sizing:border-box;width:100%;padding:.8rem;margin:.4rem 0 1rem;border:1px solid #879baa;border-radius:.5rem;font:inherit}button{background:#105663;color:white;cursor:pointer}p{color:#982521}</style>
 <main><h1>Portal · Admin</h1><p role="alert">${error}</p><form method="post" action="/login">
-<label>Benutzername<input name="username" autocomplete="username" required autofocus></label>
-<label>Passwort<input name="password" type="password" autocomplete="current-password" required></label>
-<button>Anmelden</button></form></main></html>`;
+<label>${tl(lang,'login.username')}<input name="username" autocomplete="username" required autofocus></label>
+<label>${tl(lang,'login.password')}<input name="password" type="password" autocomplete="current-password" required></label>
+<button>${tl(lang,'login.submit')}</button></form></main></html>`;
+
+const langOf=(req:FastifyRequest)=>resolveRequestLanguage({query:(req.query as Record<string,unknown>|undefined)?.lang,cookie:req.headers.cookie,acceptLanguage:req.headers['accept-language']}).language;
 
 export function localLogin(app:FastifyInstance) {
   const origin=process.env.ADMIN_PUBLIC_ORIGIN?.trim();
@@ -31,15 +34,15 @@ export function localLogin(app:FastifyInstance) {
   let failures:number[]=[];
   app.register(async scope=>{
     scope.addContentTypeParser('application/x-www-form-urlencoded',{parseAs:'string',bodyLimit:4096},(_req,body,done)=>done(null,new URLSearchParams(String(body))));
-    scope.get('/login',async (_req,res)=>res.type('text/html').send(page()));
+    scope.get('/login',async (req,res)=>res.type('text/html').send(page(langOf(req))));
     scope.post('/login',{bodyLimit:4096},async (req,res)=>{
       if (!(req.body instanceof URLSearchParams)) return res.code(415).send();
       const now=Date.now();
       failures=failures.filter(t=>now-t<60000);
-      if (failures.length>=5) return res.code(429).header('Retry-After','60').type('text/html').send(page('Bitte eine Minute warten.'));
+      if (failures.length>=5) return res.code(429).header('Retry-After','60').type('text/html').send(page(langOf(req),tl(langOf(req),'login.wait')));
       if (!timingSafeEqual(expected,digest(req.body.get('username')??'',req.body.get('password')??''))) {
         failures.push(now);
-        return res.code(401).type('text/html').send(page('Anmeldung fehlgeschlagen.'));
+        return res.code(401).type('text/html').send(page(langOf(req),tl(langOf(req),'login.failed')));
       }
       failures=[];
       sessions.delete(token(req));
