@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Provision the guest portal database on an EXISTING PostgreSQL server (any version the app supports;
+# Provision the guest portal database on an EXISTING PostgreSQL server (tested with PostgreSQL 16, 17 and 19;
 # built-in Compose database: see deploy/postgres/initdb). Creates roles, database, schema and grants.
 #
 #   PGHOST=db.example PGPORT=5432 PGUSER=postgres PGPASSWORD=... bash deploy/postgres/provision.sh [--env-file .env] [--revoke-public-connect]
