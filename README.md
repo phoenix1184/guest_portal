@@ -83,6 +83,45 @@ removes old codes and sessions on its own.
 
 ## Quick start
 
+You need a Linux host with Docker (Compose v2) and `openssl`, a reachable MikroTik router (REST API), an SMTP
+account, and a TLS reverse proxy in front of the portal. There is no pre-built registry image: the setup script
+builds the images from this repository on your host.
+
+**1. Get the code**
+
+```sh
+git clone <this repository> guest-portal && cd guest-portal
+```
+
+**2. Run the setup script**
+
+```sh
+bash deploy/setup.sh                                      # portal + database
+bash deploy/setup.sh --admin https://admin.example.com    # + admin UI with local login
+```
+
+The script creates `.env` (random database passwords, encryption key and admin password, file mode 600), asks
+for URL, guest Wi-Fi name and network, SMTP and router, builds the images, starts the containers and waits until
+all are healthy. On the first start the database creates its roles, schema and grants by itself. Re-running the
+script is safe: existing values are kept. For unattended use export the values first
+(for example `PUBLIC_BASE_URL=... SMTP_HOST=... bash deploy/setup.sh`); missing values are listed.
+
+**3. Check and publish**
+
+```sh
+docker compose ps                          # all services "healthy"
+curl -s http://127.0.0.1:3000/healthz      # portal
+```
+
+The portal listens on `127.0.0.1:3000`, the admin UI on `127.0.0.1:3001`. Point your TLS reverse proxy at these
+ports (portal public, admin internal only). The generated admin login is in `.env` (`ADMIN_LOGIN_USER`,
+`ADMIN_LOGIN_PASSWORD`).
+
+**Update later:** `git pull && docker compose build && bash deploy/migrate.sh && docker compose up -d`
+(see "Updating an existing installation" below). **Back up:** [deploy/postgres/BACKUP_RESTORE.md](deploy/postgres/BACKUP_RESTORE.md).
+
+Manual alternative:
+
 ```sh
 git clone <this repository> guest-portal && cd guest-portal
 cp .env.example .env
@@ -97,6 +136,33 @@ docker compose --profile admin up -d  # + admin UI (optional)
 
 The portal listens on `127.0.0.1:3000`, the admin UI on `127.0.0.1:3001`. Point your reverse proxy
 at these ports. Check `docker compose ps`: all services should become `healthy`.
+
+## Other install paths
+
+**Docker is not installed yet.** Install Docker Engine and the Compose plugin for your distribution (official guide:
+<https://docs.docker.com/engine/install/>; the convenience script from <https://get.docker.com> works on most
+distributions, read it before running it). Check with `docker version` and `docker compose version`. The Compose
+route was tested with Docker 29 and Compose 5; Compose v2 is required, the external-database override needs
+Compose 2.24 or newer.
+
+**Use an existing PostgreSQL server instead of the bundled one.** Any PostgreSQL server works (superuser login,
+`pgcrypto` from the contrib package, `psql` on the machine where you run the script):
+
+```sh
+bash deploy/setup.sh --external-db db.example.org:5432            # dedicated server
+bash deploy/setup.sh --external-db db.example.org:5432 --revoke-public-connect   # shared server, read below
+```
+
+The script generates the passwords, creates the roles, database, schema and grants on that server
+(`deploy/postgres/provision.sh`), writes `COMPOSE_FILE=compose.yaml:compose.external-db.yaml` into `.env` and
+starts only portal and admin. Add the `pg_hba.conf` lines it prints. The portal refuses to start if its role can
+connect to any other database, also through `PUBLIC`. On a shared server the script therefore stops and lists
+such databases; `--revoke-public-connect` removes `PUBLIC`'s CONNECT there, which locks out other applications'
+roles that are neither owner nor explicitly granted. Prefer a dedicated server. TLS to the database is not set up
+by these scripts.
+
+**Without Docker Compose:** plain `docker run` commands in [deploy/DOCKER_RUN.md](deploy/DOCKER_RUN.md)
+(images, networks, database, portal, admin, update, removal).
 
 ## Configuration
 
@@ -216,15 +282,17 @@ The bootstrap runs once, in a single transaction (`psql -1`). If it fails, nothi
 
 Backup and restore: [deploy/postgres/BACKUP_RESTORE.md](deploy/postgres/BACKUP_RESTORE.md) (`pg_dump -Fc`, data-only restore into a freshly bootstrapped instance).
 
-**Updating an existing installation:** apply the migrations in `app/migrations/` that are newer than
-your installation, in file-name order, as role `guest_portal_admin` (new installations need none,
-`app/init_guest_portal.sql` already contains them):
+**Updating an existing installation:** after pulling and rebuilding, apply new schema migrations
+(`app/migrations/`, in file-name order, each exactly once; applied files are recorded in
+`guest_portal_admin.schema_migrations`), then restart:
 
 ```sh
-docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d guest_portal -c "SET ROLE guest_portal_admin" -f -   < app/migrations/20261129-neutral-display-labels.sql
-docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d guest_portal -c "SET ROLE guest_portal_admin" -f - \
-  < app/migrations/20261129-worker-wakeup-notify.sql
+bash deploy/migrate.sh && docker compose up -d
 ```
+
+The first run treats all migrations that exist at that moment as already applied (new installations contain them
+in `app/init_guest_portal.sql`). Installations older than 5.9 must apply the older files by hand first, as role
+`guest_portal_admin` (`psql -c "SET ROLE guest_portal_admin" -f <file>`).
 
 ## Development
 

@@ -1,0 +1,12 @@
+# Use an existing PostgreSQL server instead of the bundled "db" service.
+# deploy/setup.sh --external-db <host[:port]> sets this up (COMPOSE_FILE in .env), see README.
+# Needs Docker Compose >= 2.24 (!reset / !override).
+services:
+  db:
+    profiles: ["bundled-db"]      # never started
+  guest-portal:
+    depends_on: !reset {}
+  admin:
+    depends_on: !override
+      guest-portal:
+        condition: service_healthy

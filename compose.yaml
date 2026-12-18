@@ -73,8 +73,8 @@ services:
       POSTGRES_SUPERUSER_PASSWORD_FILE: ""
       ADMIN_DB_PASSWORD: ""
       ADMIN_DB_PASSWORD_FILE: ""
-      POSTGRES_HOST: db
-      POSTGRES_PORT: "5432"
+      POSTGRES_HOST: ${GUEST_PORTAL_DB_HOST:-db}
+      POSTGRES_PORT: ${GUEST_PORTAL_DB_PORT:-5432}
       POSTGRES_DB: guest_portal
       POSTGRES_USER: guest_portal_app_runtime
       POSTGRES_PASSWORD: ${GUEST_PORTAL_DB_PASSWORD}
@@ -120,8 +120,8 @@ services:
     # (SMTP, SMS, hotspot encryption key) never reach this container. A bare name is
     # taken from .env and stays unset when .env does not define it.
     environment:
-      - POSTGRES_HOST=db
-      - POSTGRES_PORT=5432
+      - POSTGRES_HOST=${GUEST_PORTAL_DB_HOST:-db}
+      - POSTGRES_PORT=${GUEST_PORTAL_DB_PORT:-5432}
       - POSTGRES_DB=guest_portal
       - POSTGRES_USER=guest_portal_admin_runtime
       - POSTGRES_PASSWORD=${ADMIN_DB_PASSWORD}
