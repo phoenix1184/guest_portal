@@ -11,6 +11,7 @@ import { config } from '../../../prod/src/prod-src-config.js';
 import * as access from '../../../prod/src/lib/prod-src-lib-guest-access.js';
 import * as budgets from '../../../prod/src/lib/prod-src-lib-otp-security-budget.js';
 import * as crypto from '../../../prod/src/lib/prod-src-lib-email-otp-crypto.js';
+import { PublicHttpError } from '../../../prod/src/lib/prod-src-lib-http-errors.js';
 import * as authorization from '../../../prod/src/lib/prod-src-lib-sms-device-authorization.js';
 
 before(async () => {
@@ -49,6 +50,7 @@ async function application(targetMac: string, link = false) {
   const modules: Record<string, unknown> = {
     '../prod-src-config.js': { config }, '../db/prod-src-db-index.js': { pool, sql, withTransaction },
     '../lib/prod-src-lib-sms-device-authorization.js': authorization,
+    '../lib/prod-src-lib-http-errors.js': { PublicHttpError },
     '../lib/prod-src-lib-mikrotik-client.js': { MikroTikClient: class {
       async findHotspotHost(mac: string) {
         return mac === targetMac ? { address: '192.168.10.21', 'mac-address': targetMac } : null;

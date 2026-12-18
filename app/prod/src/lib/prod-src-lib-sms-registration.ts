@@ -1,3 +1,4 @@
+import { PublicHttpError } from "./prod-src-lib-http-errors.js";
 import { createHmac, randomUUID } from "node:crypto";
 import type { FastifyBaseLogger } from "fastify";
 import type { Pool, PoolClient } from "pg";
@@ -43,6 +44,7 @@ export type SmsFlowReason =
   | "sms_unavailable"
   | "challenge_not_found"
   | "challenge_cancelled"
+  | "challenge_superseded"
   | "code_invalid"
   | "code_expired"
   | "code_locked"
@@ -383,17 +385,21 @@ export async function requestSmsChallenge(deps: SmsRegistrationDeps, input: {
   let delivery: "accepted" | "uncertain";
   try {
     await deps.sender.send({ to: phone, text, reference: challengeId });
-    await deps.pool.query(`
+    const accepted = await deps.pool.query(`
       UPDATE public.sms_otp_challenges SET dispatch_status = 'accepted', accepted_at = clock_timestamp(),
-        updated_at = clock_timestamp() WHERE id = $1 AND dispatch_status = 'pending'`, [challengeId]);
+        updated_at = clock_timestamp() WHERE id = $1 AND dispatch_status = 'pending' AND status = 'pending'`, [challengeId]);
+    // A newer request retired this challenge while the SMS was in flight: do not report success.
+    if (accepted.rowCount !== 1) throw new SmsFlowError("challenge_superseded", 409, t("msg.code_request_no_longer_active"));
     delivery = "accepted";
   } catch (error) {
+    if (error instanceof SmsFlowError) throw error;
     const code = error instanceof SmsSendError ? error.code : "sms_outcome_unknown";
     if (code === "sms_outcome_unknown") {
       // The provider may still deliver: keep the challenge verifiable, never treat it as verified.
-      await deps.pool.query(`
+      const unknown = await deps.pool.query(`
         UPDATE public.sms_otp_challenges SET dispatch_status = 'outcome_unknown', updated_at = clock_timestamp()
-        WHERE id = $1 AND dispatch_status = 'pending'`, [challengeId]);
+        WHERE id = $1 AND dispatch_status = 'pending' AND status = 'pending'`, [challengeId]);
+      if (unknown.rowCount !== 1) throw new SmsFlowError("challenge_superseded", 409, t("msg.code_request_no_longer_active"));
       delivery = "uncertain";
     } else {
       await deps.pool.query(`
@@ -591,6 +597,10 @@ export async function verifySmsChallenge(deps: SmsRegistrationDeps, input: {
   try {
     connection = await deps.activate(outcome.registrationId, outcome.deviceId);
   } catch (error) {
+    if (error instanceof PublicHttpError && error.reason === "device_limit_reached") {
+      throw new SmsFlowError("device_limit_reached", 409, error.message,
+        { registrationId: outcome.registrationId, deviceId: outcome.deviceId });
+    }
     safeLog(deps.logger, "error", { event: "guest_sms_activation_failed", registrationId: outcome.registrationId,
       deviceId: outcome.deviceId, reason: "activation_failed" }, "Guest access activation failed after SMS verification");
     throw new SmsFlowError("activation_failed", 502,

@@ -721,16 +721,16 @@ test("rejects devices at or above the limit", () => {
 
   assert.throws(
     () => guestAccess.assertDeviceLimit(1, 1),
-    new Error(expectedMessage)
+    (error: unknown) => error instanceof Error && error.name === "PublicHttpError" && (error as { reason?: string }).reason === "device_limit_reached" && error.message === expectedMessage
   );
 
   assert.throws(
     () => guestAccess.assertDeviceLimit(2, 2),
-    new Error(expectedMessage)
+    (error: unknown) => error instanceof Error && error.name === "PublicHttpError" && (error as { reason?: string }).reason === "device_limit_reached" && error.message === expectedMessage
   );
 
   assert.throws(
     () => guestAccess.assertDeviceLimit(2, 5),
-    new Error(expectedMessage)
+    (error: unknown) => error instanceof Error && error.name === "PublicHttpError" && (error as { reason?: string }).reason === "device_limit_reached" && error.message === expectedMessage
   );
 });

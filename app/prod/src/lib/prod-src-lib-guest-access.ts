@@ -1,3 +1,4 @@
+import { PublicHttpError } from "./prod-src-lib-http-errors.js";
 import type { FastifyBaseLogger } from "fastify";
 import { config } from "../prod-src-config.js";
 import { pool, withTransaction } from "../db/prod-src-db-index.js";
@@ -41,9 +42,6 @@ export type DeviceLimitStatus = {
   activeDeviceCount: number;
   remainingDeviceSlots: number | null;
 };
-
-const deviceLimitReachedMessage =
-  () => t("msg.maximum_number_additional_devices_guest_wi");
 
 export function normalizeMac(value?: string): string | null {
   if (!value) {
@@ -109,7 +107,7 @@ export function assertDeviceLimit(
     maxDevices > 0 &&
     normalizedActiveDeviceCount >= maxDevices
   ) {
-    throw new Error(deviceLimitReachedMessage());
+    throw new PublicHttpError('device_limit_reached');
   }
 
   return {

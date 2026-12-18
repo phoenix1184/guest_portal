@@ -6,12 +6,13 @@ import { Script } from 'node:vm';
 import ts from 'typescript';
 import Fastify from 'fastify';
 import { hashEmailOtp, normalizeEmailOtp, verifyEmailOtp } from '../../../prod/src/lib/prod-src-lib-email-otp-crypto.js';
+import { PublicHttpError } from '../../../prod/src/lib/prod-src-lib-http-errors.js';
 import * as authorization from '../../../prod/src/lib/prod-src-lib-sms-device-authorization.js';
 
 const key = 'ab'.repeat(32);
 const mac = '02:11:22:33:44:55';
 const context = { registrationId: 41, deviceId: 51, email: 'guest@example.invalid', purpose: 'initial_registration' as const, verifyTokenHash: 'cd'.repeat(32) };
-type Options = { row?: Record<string, unknown>; body?: Record<string, unknown>; blocked?: boolean; budgetFailure?: boolean; missing?: boolean; vanished?: boolean; source?: string; headers?: Record<string, string>; host?: { address: string; 'mac-address': string } | null; routerFailure?: boolean; activationFailure?: boolean; transactionFailure?: boolean };
+type Options = { row?: Record<string, unknown>; body?: Record<string, unknown>; blocked?: boolean; budgetFailure?: boolean; missing?: boolean; vanished?: boolean; source?: string; headers?: Record<string, string>; host?: { address: string; 'mac-address': string } | null; routerFailure?: boolean; activationFailure?: boolean; activationLimit?: boolean; transactionFailure?: boolean };
 async function verify(options: Options = {}) {
   const trace: string[] = [];
   const updates: { text: string; values: unknown[] }[] = [];
@@ -28,6 +29,7 @@ async function verify(options: Options = {}) {
   };
   const modules: Record<string, unknown> = {
     '../lib/prod-src-lib-sms-device-authorization.js': authorization,
+    '../lib/prod-src-lib-http-errors.js': { PublicHttpError },
     '../lib/prod-src-lib-mikrotik-client.js': { MikroTikClient: class {
       async findHotspotHost() {
         trace.push('router');
@@ -47,7 +49,7 @@ async function verify(options: Options = {}) {
       verificationBudgets: () => [],
       async reserveOtpBudgets() { trace.push('budget'); if (options.budgetFailure) throw new Error('PRIVATE_BUDGET_ERROR'); return { allowed: !options.blocked, retryAfter: 60 }; }
     },
-    './prod-src-routes-activate-hotspot-access.js': { async activateAndLoginHotspotAccess(registrationId: number, _logger: unknown, deviceId: number) { trace.push('activate'); activations.push([registrationId, deviceId]); if (options.activationFailure) throw new Error('PRIVATE_ACTIVATION_ERROR'); return { status: 'ok' }; } }
+    './prod-src-routes-activate-hotspot-access.js': { async activateAndLoginHotspotAccess(registrationId: number, _logger: unknown, deviceId: number) { trace.push('activate'); activations.push([registrationId, deviceId]); if (options.activationLimit) throw new PublicHttpError('device_limit_reached'); if (options.activationFailure) throw new Error('PRIVATE_ACTIVATION_ERROR'); return { status: 'ok' }; } }
   };
   const source = readFileSync(new URL('../../../../prod/src/routes/prod-src-routes-verify-email-otp.ts', import.meta.url), 'utf8');
   const javascript = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
@@ -167,4 +169,11 @@ test('Email OTP HTTP: missing candidate or disappeared transaction row never ver
     assert.equal(result.trace.includes('hmac'), false);
     assert.deepEqual(result.updates, []); assert.deepEqual(result.activations, []);
   }
+});
+
+test('Email OTP HTTP: device limit during activation is a typed 409, not a 502', async () => {
+  const result = await verify({ activationLimit: true });
+  assert.equal(result.response.statusCode, 409);
+  assert.equal(result.response.json().reason, 'device_limit_reached');
+  assert.equal(result.response.json().retryable, false);
 });

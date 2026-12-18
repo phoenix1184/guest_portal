@@ -1,3 +1,4 @@
+import { PublicHttpError } from "./prod-src-lib-http-errors.js";
 import type { PoolClient, QueryResultRow } from 'pg';
 import { pool } from '../db/prod-src-db-index.js';
 import { config } from '../prod-src-config.js';
@@ -93,7 +94,7 @@ export async function persistActivationAccess(claim: ActivationClaim): Promise<{
       }
       const count = (await client.query("SELECT count(*)::integer AS count FROM public.registration_devices WHERE registration_id=$1 AND status='active'",
         [claim.registrationId])).rows[0].count as number;
-      if (config.access.maxDevicesPerAccess>0 && count>=config.access.maxDevicesPerAccess) throw new Error('ACTIVATION_DEVICE_LIMIT');
+      if (config.access.maxDevicesPerAccess>0 && count>=config.access.maxDevicesPerAccess) throw new PublicHttpError('device_limit_reached');
       const inserted = await client.query(`INSERT INTO public.hotspot_logins
         (registration_id,device_id,mikrotik_username,mikrotik_user_id,password_ciphertext,password_iv,password_tag,
          profile,login_method,active,starts_at,ends_at)

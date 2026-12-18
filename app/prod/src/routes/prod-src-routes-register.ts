@@ -297,10 +297,11 @@ async function sendOtpEmail(input: SendOtpEmailInput): Promise<EmailDispatchResu
        consumed_at = CASE WHEN $4::boolean THEN $5::timestamptz ELSE consumed_at END,
        verify_token_hash = CASE WHEN $4::boolean THEN NULL ELSE verify_token_hash END,
        expires_at = CASE WHEN $4::boolean THEN $6::timestamptz ELSE expires_at END
-     WHERE id = $1 AND dispatch_status = 'pending' RETURNING id`,
+     WHERE id = $1 AND dispatch_status = 'pending' AND consumed = false RETURNING id`,
     [otp.id, result.status, result.acceptedAt, rejected, new Date(), new Date(0)]
   );
-  if (updated.rows.length !== 1) throw new Error(t("msg.delivery_status_could_not_saved"));
+  // A newer request may have consumed this code while the mail was in flight: do not report success.
+  if (updated.rows.length !== 1) throw new RegistrationError(409, t("msg.code_request_no_longer_active"));
   if (rejected) throw new Error(t("msg.sending_e_mail_was_rejected"));
   return result;
 }
@@ -385,7 +386,12 @@ export async function registerRoutes(app: FastifyInstance) {
     let delivery: EmailDispatchResult;
     try {
       delivery = await sendOtpEmail(plan.mail);
-    } catch {
+    } catch (error) {
+      if (error instanceof RegistrationError) {
+        request.log.warn({ event: "guest_registration_email_superseded", registrationId: plan.registrationId,
+          deviceId: plan.deviceId, reason: "code_superseded" }, "Guest registration code was superseded during dispatch");
+        return reply.status(error.statusCode).send({ status: "error", message: t("msg.code_request_could_not_completed_check") });
+      }
       request.log.error({ event: "guest_registration_email_failed", registrationId: plan.registrationId,
         deviceId: plan.deviceId, reason: "email_dispatch_failed" }, "Guest registration email could not be sent");
       return reply.status(502).send({ status: "error", message: t("msg.confirmation_e_mail_could_not_sent") });

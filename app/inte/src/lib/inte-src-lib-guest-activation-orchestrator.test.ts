@@ -67,3 +67,13 @@ test('orchestrator: failed defer preserves the router error',async()=>{
   assert.equal(f.calls.includes('persist'),false);
   assert.equal(f.calls.includes('login'),false);
 });
+test('orchestrator: failed defer is logged with a sanitized code only',async()=>{
+  const f=fixture(); const lines:string[]=[]; const original=console.error;
+  f.ports.createUser=async()=>{ throw new Error('router timeout'); };
+  f.ports.defer=async()=>{ throw new Error('secret-detail-from-database'); };
+  console.error=(line:unknown)=>{ lines.push(String(line)); };
+  try { await assert.rejects(orchestrateGuestActivation(f.ports),/router timeout/); } finally { console.error=original; }
+  assert.equal(lines.length,1);
+  assert.match(lines[0],/"event":"activation_defer_failed"/);
+  assert.doesNotMatch(lines[0],/secret-detail/);
+});

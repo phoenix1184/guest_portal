@@ -37,7 +37,7 @@ services:
 
   guest-portal:
     container_name: guest-portal
-    image: ${GUEST_PORTAL_IMAGE:-guest-portal:5.9}
+    image: ${GUEST_PORTAL_IMAGE:-guest-portal:5.9.1}
     pull_policy: never
     restart: unless-stopped
     depends_on:
@@ -67,8 +67,6 @@ services:
       HA_QR_ISSUE_TOKEN_FILE: ""
       ADMIN_READ_TOKEN: ""
       ADMIN_READ_TOKEN_FILE: ""
-      QR_DISPLAY_TOKEN: ""
-      QR_DISPLAY_TOKEN_FILE: ""
       GUESTPORTAL_GODMODE_PASSWORD: ""
       GUESTPORTAL_GODMODE_PASSWORD_FILE: ""
       POSTGRES_SUPERUSER_PASSWORD: ""
@@ -96,7 +94,7 @@ services:
 
   admin:
     container_name: guest-portal-admin
-    image: ${GUEST_PORTAL_ADMIN_IMAGE:-guest-portal-admin:5.9}
+    image: ${GUEST_PORTAL_ADMIN_IMAGE:-guest-portal-admin:5.9.1}
     pull_policy: never
     profiles: ["admin"]
     restart: unless-stopped
@@ -118,20 +116,49 @@ services:
     ports:
       # Keep private behind HTTPS; see admin/docs/ADMIN_LOGIN.md.
       - "127.0.0.1:${GUEST_PORTAL_ADMIN_HTTP_PORT:-3001}:3000"
-    env_file:
-      - .env
+    # No env_file: the admin gets only the variables it needs, so portal secrets
+    # (SMTP, SMS, hotspot encryption key) never reach this container. A bare name is
+    # taken from .env and stays unset when .env does not define it.
     environment:
-      GUEST_PORTAL_DB_PASSWORD: ""
-      GUEST_PORTAL_DB_PASSWORD_FILE: ""
-      POSTGRES_SUPERUSER_PASSWORD: ""
-      POSTGRES_SUPERUSER_PASSWORD_FILE: ""
-      POSTGRES_PASSWORD_FILE: ""
-      POSTGRES_HOST: db
-      POSTGRES_PORT: "5432"
-      POSTGRES_DB: guest_portal
-      POSTGRES_USER: guest_portal_admin_runtime
-      POSTGRES_PASSWORD: ${ADMIN_DB_PASSWORD}
-      PORT: "3000"
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=guest_portal
+      - POSTGRES_USER=guest_portal_admin_runtime
+      - POSTGRES_PASSWORD=${ADMIN_DB_PASSWORD}
+      - POSTGRES_PASSWORD_FILE=
+      - PORT=3000
+      - TZ
+      - APP_ENV
+      - LOG_LEVEL
+      - DEFAULT_LANGUAGE
+      - DEFAULT_LOCALE
+      - GUEST_WIFI_SSID
+      - ROUTER_IMPORT_ENABLED
+      - ADMIN_AUTH_MODE
+      - ADMIN_AUTH_USER_HEADER
+      - ADMIN_TRUSTED_PROXY_CIDRS
+      - ADMIN_PUBLIC_ORIGIN
+      - ADMIN_LOGIN_USER
+      - ADMIN_LOGIN_USER_FILE
+      - ADMIN_LOGIN_PASSWORD
+      - ADMIN_LOGIN_PASSWORD_FILE
+      - ADMIN_READ_TOKEN
+      - ADMIN_READ_TOKEN_FILE
+      - HA_QR_ISSUE_TOKEN
+      - HA_QR_ISSUE_TOKEN_FILE
+      - GUESTPORTAL_GODMODE_PASSWORD
+      - GUESTPORTAL_GODMODE_PASSWORD_FILE
+      - GUEST_PORTAL_QR_PUBLIC_BASE_URL
+      - QR_TOKEN_TTL_MINUTES
+      - QR_ADMIN_AUTO_REFRESH_SECONDS
+      - MIKROTIK_BASE_URL
+      - MIKROTIK_USERNAME
+      - MIKROTIK_PASSWORD
+      - MIKROTIK_VERIFY_TLS
+      - MIKROTIK_SSL
+      - MIKROTIK_ALLOW_SELF_SIGNED
+      - MIKROTIK_TLS_INSECURE
+      - MIKROTIK_CA_FILE
     # volumes:
     #   - ./branding/admin:/run/branding/admin:ro
     #   - ./certs/router-ca.crt:/run/certs/router-ca.crt:ro

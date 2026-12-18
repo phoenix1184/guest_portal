@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import test, { before, after } from 'node:test';
 import Fastify, { LogController, type FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
+import { PublicHttpError } from '../../../prod/src/lib/prod-src-lib-http-errors.js';
 import { pool } from '../../../prod/src/db/prod-src-db-index.js';
 import { config } from '../../../prod/src/prod-src-config.js';
 import { createSmsSender } from '../../../prod/src/lib/prod-src-lib-sms.js';
@@ -187,6 +188,33 @@ test('SMS security DB: parallel wrong codes cannot exceed the attempt limit or a
     const row = (await pool.query('SELECT attempt_count,status FROM public.sms_otp_challenges WHERE id=$1', [issued.json().challengeId])).rows[0];
     assert.equal(row.attempt_count, 3); assert.equal(row.status, 'locked');
     assert.equal(activations, 0);
+  });
+});
+
+test('SMS security DB: device limit during activation is a typed 409, not a 502', async () => {
+  await scenario({}, async s => {
+    const phone = s.phone(); const clientMac = s.mac();
+    const app = await s.make({ activate: async () => { throw new PublicHttpError('device_limit_reached'); } });
+    const issued = await post(app, '/sms/register', { phone, clientMac });
+    assert.equal(issued.statusCode, 202, issued.body);
+    const code = s.gateway.lastCode();
+    const limited = await post(app, '/sms/verify', { challengeId: issued.json().challengeId, clientMac, code });
+    assert.equal(limited.statusCode, 409, limited.body);
+    assert.equal(limited.json().reason, 'device_limit_reached');
+  });
+});
+
+test('SMS security DB: a challenge retired while the SMS is in flight answers 409 and is never marked accepted', async () => {
+  await scenario({}, async s => {
+    const phone = s.phone(); const clientMac = s.mac();
+    const sender = { send: async (input: { reference: string }) => {
+      await pool.query("UPDATE public.sms_otp_challenges SET status='cancelled' WHERE id=$1", [input.reference]);
+    } };
+    const app = await s.make({ sender: sender as unknown as SmsRegistrationDeps['sender'] });
+    const response = await post(app, '/sms/register', { phone, clientMac });
+    assert.equal(response.statusCode, 409, response.body);
+    const row = (await pool.query("SELECT status, dispatch_status FROM public.sms_otp_challenges WHERE phone=$1", [phone])).rows[0];
+    assert.equal(row.status, 'cancelled'); assert.equal(row.dispatch_status, 'pending');
   });
 });
 

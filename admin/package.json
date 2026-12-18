@@ -1,6 +1,6 @@
 {
   "name": "guest-portal-admin",
-  "version": "5.9.0",
+  "version": "5.9.1",
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -14,7 +14,7 @@
     "check:public-build": "node --check public-build-check.mjs && node public-build-check.mjs",
     "check:private": "npm run check:public && npm run test:private && npm run test:styles",
     "test:styles": "node --test inte/stylesheet.test.mjs",
-    "test:unit": "node --test --test-concurrency=1 inte/guest-revocation.test.mjs inte/auth-guard.test.mjs inte/guest-revocation-mikrotik.test.mjs inte/http-security.test.mjs inte/same-origin-action.test.mjs inte/godmode-credentials.test.mjs inte/godmode-sessions.test.mjs inte/godmode-routes.test.mjs inte/router-reconciliation.test.mjs inte/router-reference-inventory.test.mjs inte/router-reconciliation-service.test.mjs inte/mikrotik-settings.test.mjs inte/router-read-client.test.mjs inte/router-live-reader.test.mjs inte/router-reconciliation-live.test.mjs inte/router-reconciliation-http.test.mjs inte/router-reconciliation-ui.test.mjs inte/router-import-store.test.mjs inte/router-import-http.test.mjs inte/router-import-ui.test.mjs inte/router-import-diagnosis-invalid.test.mjs inte/i18n.test.mjs inte/holiday-approval.test.mjs inte/shared-modules.test.mjs inte/budget-reset.test.mjs inte/read-api.test.mjs inte/qr-display.test.mjs inte/onsend-markers.test.mjs",
+    "test:unit": "node --test --test-concurrency=1 inte/guest-revocation.test.mjs inte/auth-guard.test.mjs inte/guest-revocation-mikrotik.test.mjs inte/http-security.test.mjs inte/same-origin-action.test.mjs inte/godmode-credentials.test.mjs inte/godmode-sessions.test.mjs inte/godmode-routes.test.mjs inte/router-reconciliation.test.mjs inte/router-reference-inventory.test.mjs inte/router-reconciliation-service.test.mjs inte/mikrotik-settings.test.mjs inte/router-read-client.test.mjs inte/router-live-reader.test.mjs inte/router-reconciliation-live.test.mjs inte/router-reconciliation-http.test.mjs inte/router-reconciliation-ui.test.mjs inte/router-import-store.test.mjs inte/router-import-http.test.mjs inte/router-import-ui.test.mjs inte/router-import-diagnosis-invalid.test.mjs inte/i18n.test.mjs inte/holiday-approval.test.mjs inte/shared-modules.test.mjs inte/budget-reset.test.mjs inte/read-api.test.mjs inte/onsend-markers.test.mjs inte/legacy-qr-display-removed.test.mjs inte/local-login.test.mjs",
     "test:private": "{ npm run test:unit && node --test inte/superadmin-action-policy.test.mjs inte/router-expiry-comparison.test.mjs inte/router-cleanup-batch-plan.test.mjs inte/admin-details-ui.test.mjs; } > inte/admin-test-results.log 2>&1; result=$?; printf '\\nADMIN_TEST_EXIT_CODE=%s\\n' \"$result\" >> inte/admin-test-results.log; cat inte/admin-test-results.log; exit \"$result\"",
     "start": "node dist/admin-prod-src-server.js"
   },

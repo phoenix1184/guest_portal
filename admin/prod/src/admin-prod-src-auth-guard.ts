@@ -47,6 +47,8 @@ export function registerAdminAuthGuard(app: FastifyInstance): void {
     throw new Error("ADMIN_AUTH_USER_HEADER must be an identity header, not a credential or routing header.");
   }
 
+  // Legacy value: it no longer disables authentication, it selects the local login.
+  if (mode === "none") app.log.warn("ADMIN_AUTH_MODE=none is deprecated and behaves like local; set ADMIN_AUTH_MODE=local.");
   const local = mode === "trusted-proxy" ? null : localLogin(app);
   const settings = mode === "trusted-proxy" ? securitySettings() : null;
 

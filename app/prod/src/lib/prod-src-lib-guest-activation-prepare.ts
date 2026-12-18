@@ -1,3 +1,4 @@
+import { PublicHttpError } from "./prod-src-lib-http-errors.js";
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { QueryResultRow } from 'pg';
 import { pool } from '../db/prod-src-db-index.js';
@@ -99,7 +100,7 @@ export async function prepareGuestActivation(registrationId: number, deviceId: n
             SELECT 1 FROM public.guest_activation_operations o WHERE o.registration_id=d.registration_id AND o.device_id=d.id
               AND o.cancellation_requested_at IS NULL AND o.status NOT IN ('cleanup_pending','cancelled')
               AND o.ends_at>clock_timestamp()))`,[registrationId])).rows[0].count as number;
-        if (reserved>=config.access.maxDevicesPerAccess) throw new Error('ACTIVATION_DEVICE_LIMIT');
+        if (reserved>=config.access.maxDevicesPerAccess) throw new PublicHttpError('device_limit_reached');
       }
       const shared = (await client.query<{ starts_at: Date; ends_at: Date }>(`SELECT starts_at,ends_at FROM (
         SELECT starts_at,ends_at FROM public.hotspot_logins WHERE registration_id=$1 AND active=true AND ends_at>clock_timestamp()

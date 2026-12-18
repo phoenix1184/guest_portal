@@ -13,7 +13,7 @@ function fakePool(rows = []) {
   } };
 }
 async function server(pool, tok = token) {
-  const app = Fastify(); registerReadApi(app, pool, tok); await app.ready(); return app;
+  const app = Fastify(); registerReadApi(app, pool, tok, 7); await app.ready(); return app;
 }
 
 test('masking hides e-mail and phone but keeps their shape', () => {
@@ -76,4 +76,5 @@ test('devices filter normalises the MAC and status/events/config answer', async 
   assert.deepEqual(pool.statements.filter(s => /admin_audit_log/.test(s.sql)).at(-1).params, [720, 500]);
   const config = (await app.inject({ url: '/api/read/config', headers: auth })).json();
   assert.deepEqual(Object.keys(config).sort(), ['adminAuthMode', 'defaultLocale', 'guestWifiSsid', 'note', 'qrTokenTtlMinutes']);
+  assert.equal(config.qrTokenTtlMinutes, 7);
 });

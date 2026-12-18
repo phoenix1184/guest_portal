@@ -307,7 +307,7 @@ app.get("/admin.js", async (request, reply) => sendBrowserScript(request, reply,
 )));
 
 registerGuestRoutes(app);
-registerReadApi(app, pool, readApiToken());
+registerReadApi(app, pool, readApiToken(), config.qr.tokenTtlMinutes);
 const issuerFile = process.env.HA_QR_ISSUE_TOKEN_FILE;
 const issuerKey = issuerFile ? readIssuerFile(issuerFile, "utf8").trim() : "";
 if (issuerFile && !/^[0-9a-f]{64}$/.test(issuerKey)) throw new Error("Invalid QR issuer configuration");

@@ -31,20 +31,24 @@ export function localLogin(app:FastifyInstance) {
   const cookie='__Host-portal-admin';
   const token=(req:FastifyRequest)=>req.headers.cookie?.split(';').map(x=>x.trim()).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1) ?? '';
   const flags='; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=';
-  let failures:number[]=[];
+  // Failed attempts per client IP (req.ip honours ADMIN_TRUSTED_PROXY_CIDRS). Without trusted-proxy settings
+  // behind a reverse proxy every client shares the proxy address and therefore one counter.
+  const failures=new Map<string,number[]>();
   app.register(async scope=>{
     scope.addContentTypeParser('application/x-www-form-urlencoded',{parseAs:'string',bodyLimit:4096},(_req,body,done)=>done(null,new URLSearchParams(String(body))));
     scope.get('/login',async (req,res)=>res.type('text/html').send(page(langOf(req))));
     scope.post('/login',{bodyLimit:4096},async (req,res)=>{
       if (!(req.body instanceof URLSearchParams)) return res.code(415).send();
       const now=Date.now();
-      failures=failures.filter(t=>now-t<60000);
-      if (failures.length>=5) return res.code(429).header('Retry-After','60').type('text/html').send(page(langOf(req),tl(langOf(req),'login.wait')));
+      for(const [ip,list] of failures){ const recent=list.filter(t=>now-t<60000); if(recent.length) failures.set(ip,recent); else failures.delete(ip); }
+      const mine=failures.get(req.ip)??[];
+      if (mine.length>=5) return res.code(429).header('Retry-After','60').type('text/html').send(page(langOf(req),tl(langOf(req),'login.wait')));
       if (!timingSafeEqual(expected,digest(req.body.get('username')??'',req.body.get('password')??''))) {
-        failures.push(now);
+        if(!failures.has(req.ip) && failures.size>=1024) failures.delete(failures.keys().next().value!);
+        failures.set(req.ip,[...mine,now]);
         return res.code(401).type('text/html').send(page(langOf(req),tl(langOf(req),'login.failed')));
       }
-      failures=[];
+      failures.delete(req.ip);
       sessions.delete(token(req));
       for(const [id,end] of sessions) if(end<=now) sessions.delete(id);
       if(sessions.size>=32) sessions.delete(sessions.keys().next().value!);

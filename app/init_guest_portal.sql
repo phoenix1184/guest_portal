@@ -1,5 +1,5 @@
 \set ON_ERROR_STOP on
-BEGIN;
+-- Apply with psql -1: the caller owns the transaction, so a failing statement leaves nothing behind.
 --
 -- PostgreSQL database dump
 --
@@ -1938,4 +1938,3 @@ REVOKE ALL ON SCHEMA public FROM PUBLIC;
 REVOKE ALL ON SCHEMA guest_portal_admin FROM PUBLIC;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA guest_portal_admin FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION public.guard_router_cleanup_job_transition() FROM PUBLIC;
-COMMIT;

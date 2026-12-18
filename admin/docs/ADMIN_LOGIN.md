@@ -42,6 +42,8 @@ in container inspection. Recreate the admin container after changing settings.
 Open / in a private window: expect /login, then the dashboard after sign-in.
 Abmelden signs out. Sessions use Secure, HttpOnly, SameSite=Strict cookies,
 expire after one hour and end on restart. Use a single replica. Five failures
-within a minute throttle the shared account temporarily across all clients.
+within a minute from one client IP block further attempts from that IP for a minute. Set
+ADMIN_TRUSTED_PROXY_CIDRS so the real client IP is used; behind a proxy without it all
+clients share the proxy address and therefore one counter.
 Keep upstream rate limits and prefer proxy MFA for internet-facing deployments.
 Health checks and separately authenticated integrations retain their own rules.

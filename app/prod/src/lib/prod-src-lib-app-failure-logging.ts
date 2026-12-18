@@ -9,7 +9,7 @@ const safeCodes = new Set([...dependencyCodes, ...contentionCodes, ...constraint
   'FST_ERR_VALIDATION', 'FST_ERR_CTP_INVALID_JSON_BODY', 'FST_ERR_CTP_BODY_TOO_LARGE',
   'FST_ERR_CTP_INVALID_MEDIA_TYPE']);
 const phases = new Set(['startup', 'database_boundary', 'extension_worker',
-  'revocation_worker', 'reactivation_worker', 'expiry_cleanup_worker', 'http_listener', 'plugin_registration', 'idle_connection']);
+  'revocation_worker', 'reactivation_worker', 'expiry_cleanup_worker', 'activation', 'http_listener', 'plugin_registration', 'idle_connection']);
 
 export type AppFailureLogger = {
   error(fields: Record<string, unknown>, message: string): unknown;

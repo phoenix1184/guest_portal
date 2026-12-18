@@ -2,6 +2,7 @@
  * Activation chain: creates the hotspot user on the router and logs the device in.
  * Called by the verification routes and workers; it registers no HTTP route itself.
  */
+import { PublicHttpError } from "../lib/prod-src-lib-http-errors.js";
 import type { FastifyBaseLogger } from "fastify";
 import { randomUUID } from "node:crypto";
 
@@ -299,9 +300,7 @@ export async function activateHotspotAccess(
       activeDeviceCountBefore >=
         config.access.maxDevicesPerAccess
     ) {
-      throw new Error(
-        t("msg.maximum_number_additional_devices_guest_wi")
-      );
+      throw new PublicHttpError('device_limit_reached');
     }
 
     const startsAt = sharedAccess?.startsAt ?? now;

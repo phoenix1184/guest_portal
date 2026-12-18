@@ -5,7 +5,9 @@ GRANT SELECT,INSERT,UPDATE,DELETE ON public.registration_devices TO guest_portal
 GRANT USAGE ON SEQUENCE public.registration_devices_id_seq TO guest_portal_app_runtime;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.registrations TO guest_portal_app_runtime;
 GRANT USAGE ON SEQUENCE public.registrations_id_seq TO guest_portal_app_runtime;
-GRANT SELECT,INSERT,UPDATE ON public.admin_audit_log TO guest_portal_app_runtime;
+-- Audit rows are append-only: no DELETE; workers may only extend metadata_json.
+GRANT SELECT,INSERT ON public.admin_audit_log TO guest_portal_app_runtime;
+GRANT UPDATE (metadata_json) ON public.admin_audit_log TO guest_portal_app_runtime;
 GRANT SELECT,INSERT ON public.email_otp_security_budgets TO guest_portal_app_runtime;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.email_otps TO guest_portal_app_runtime;
 GRANT USAGE ON SEQUENCE public.email_otps_id_seq TO guest_portal_app_runtime;
@@ -27,7 +29,8 @@ GRANT SELECT,UPDATE ON public.qr_access_tokens TO guest_portal_admin_runtime;
 GRANT SELECT,UPDATE ON public.qr_pairing_sessions TO guest_portal_admin_runtime;
 GRANT SELECT ON public.registration_devices TO guest_portal_admin_runtime;
 GRANT SELECT,UPDATE ON public.registrations TO guest_portal_admin_runtime;
-GRANT SELECT,INSERT,UPDATE ON public.admin_audit_log TO guest_portal_admin_runtime;
+GRANT SELECT,INSERT ON public.admin_audit_log TO guest_portal_admin_runtime;
+GRANT UPDATE (action, metadata_json) ON public.admin_audit_log TO guest_portal_admin_runtime;
 GRANT SELECT,DELETE ON public.email_otp_security_budgets TO guest_portal_admin_runtime;
 GRANT SELECT,UPDATE ON public.email_otps TO guest_portal_admin_runtime;
 GRANT INSERT ON public.guest_access_extension_targets TO guest_portal_admin_runtime;

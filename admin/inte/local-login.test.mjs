@@ -29,6 +29,18 @@ for(const mode of ['none','local','']) test(`login logout origin and throttle: $
  assert.equal((await app.inject(login)).statusCode,429);await app.close();
 });
 
+test('login throttle is per client IP: one attacker does not lock out the administrator',async()=>{
+ const app=build('local'), headers={origin,'content-type':'application/x-www-form-urlencoded'};
+ const good={method:'POST',url:'/login',headers,payload:new URLSearchParams({username,password}).toString()};
+ const bad=remoteAddress=>({method:'POST',url:'/login',headers,remoteAddress,payload:'username=x&password=bad'});
+ for(let i=0;i<5;i++)assert.equal((await app.inject(bad('203.0.113.9'))).statusCode,401);
+ assert.equal((await app.inject(bad('203.0.113.9'))).statusCode,429);
+ assert.equal((await app.inject({...good,remoteAddress:'203.0.113.9'})).statusCode,429);
+ assert.equal((await app.inject({...good,remoteAddress:'198.51.100.7'})).statusCode,303);
+ assert.equal((await app.inject(bad('203.0.113.9'))).statusCode,429,'another IP logging in must not reset the attacker counter');
+ await app.close();
+});
+
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';

@@ -1,3 +1,4 @@
+import { PublicHttpError } from "../lib/prod-src-lib-http-errors.js";
 import type { FastifyInstance } from "fastify";
 import { MikroTikClient } from "../lib/prod-src-lib-mikrotik-client.js";
 import { createSmsDeviceAuthorization, SmsDeviceAuthorizationError } from "../lib/prod-src-lib-sms-device-authorization.js";
@@ -328,8 +329,7 @@ export async function verifyEmailOtpRoutes(app: FastifyInstance) {
           : t("msg.wi_fi_access_could_not_activated_3");
 
         const limitReached =
-          message ===
-          t("msg.maximum_number_additional_devices_guest_wi");
+          error instanceof PublicHttpError && error.reason === "device_limit_reached";
 
         request.log.error(
           {

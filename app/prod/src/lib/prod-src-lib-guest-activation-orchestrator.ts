@@ -1,3 +1,4 @@
+import { logAppFailure, processFailureLogger } from './prod-src-lib-app-failure-logging.js';
 import type { ActivationClaim } from './prod-src-lib-guest-activation-claims.js';
 import type { ActivationConnection } from './prod-src-lib-guest-activation-persist.js';
 
@@ -53,8 +54,10 @@ export async function orchestrateGuestActivation(ports: ActivationOrchestrationP
     // Defer performs the token-guarded transition; uncertain results need review.
     try {
       await ports.defer(claim, failureCode);
-    } catch {
+    } catch (deferError) {
       // Preserve the original failure. An unreleased lease remains fail-closed.
+      // Log only a sanitized code so the stuck lease is visible, never the error text.
+      logAppFailure(processFailureLogger, 'activation_defer_failed', deferError, 'activation');
     }
     throw error;
   }

@@ -147,6 +147,10 @@ async function scenario(mode: Mode, outcome: Outcome, fault?: 'save' | 'transpor
     if (fault === 'save' || fault === 'transport') {
       assert.equal(response.statusCode, 502); assert.equal(response.json().status, 'error');
       assert.equal(row.dispatch_status, 'pending'); assert.equal(row.accepted_at, null);
+    } else if (fault === 'invalidate') {
+      // Superseded while the mail was in flight: no success, no accepted status on a dead code.
+      assert.equal(response.statusCode, 409); assert.equal(response.json().status, 'error');
+      assert.equal(row.dispatch_status, 'pending'); assert.equal(row.accepted_at, null);
     } else {
       assert.equal(row.dispatch_status, outcome);
       assert.equal(row.accepted_at !== null, outcome === 'accepted');
@@ -189,7 +193,7 @@ for (const mode of ['initial', 'resend', 'additional'] as const) {
   for (const fault of ['save', 'transport'] as const) {
     test(`Email dispatch HTTP DB: ${mode} ${fault} failure is sanitized and never retried`, { timeout: 15000 }, async () => scenario(mode, 'accepted', fault));
   }
-  test(`Email dispatch HTTP DB: ${mode} late acceptance never revives an invalidated OTP`, { timeout: 15000 }, async () => scenario(mode, 'accepted', 'invalidate'));
+  test(`Email dispatch HTTP DB: ${mode} late acceptance never revives an invalidated OTP and answers 409`, { timeout: 15000 }, async () => scenario(mode, 'accepted', 'invalidate'));
   test(`Email transaction DB: ${mode} OTP insertion failure rolls back registration and device changes`, { timeout: 15000 }, async () => scenario(mode, 'accepted', 'otp'));
 }
 

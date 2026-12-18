@@ -4,10 +4,10 @@ import Fastify from 'fastify';
 import { registerAdminAuthGuard } from '../dist/admin-prod-src-auth-guard.js';
 
 const origin = 'https://admin.example.com';
-function fixture(overrides = {}) {
+function fixture(overrides = {}, loggerOptions) {
   const values = { ADMIN_AUTH_MODE: 'trusted-proxy', ADMIN_AUTH_USER_HEADER: 'x-authentik-username', ADMIN_PUBLIC_ORIGIN: origin, ADMIN_TRUSTED_PROXY_CIDRS: '192.168.0.0/16', ...overrides };
   const saved = Object.fromEntries(Object.keys(values).map(key => [key, process.env[key]]));
-  const app = Fastify();
+  const app = Fastify(loggerOptions ? { logger: loggerOptions } : {});
   try {
     for (const [key, value] of Object.entries(values)) {
       if (value === undefined) delete process.env[key];
@@ -70,3 +70,12 @@ for (const [name, overrides] of [
 ]) {
   test('startup rejects ' + name, () => { assert.throws(() => fixture(overrides)); });
 }
+
+test('ADMIN_AUTH_MODE=none logs a deprecation warning and still requires the local login', async () => {
+  const lines = [];
+  const app = fixture({ ADMIN_AUTH_MODE: "none", ADMIN_LOGIN_USER: "admin", ADMIN_LOGIN_PASSWORD: "x".repeat(24) }, { level: 'warn', stream: { write: line => lines.push(line) } });
+  await app.ready();
+  assert.ok(lines.some(line => /ADMIN_AUTH_MODE=none is deprecated/.test(line)));
+  assert.notEqual((await app.inject({ url: '/probe' })).statusCode, 200);
+  await app.close();
+});

@@ -50,7 +50,7 @@ export function smsRegistrationRoutes(deps: SmsRegistrationDeps) {
         });
       } catch (error) {
         if (error instanceof SmsFlowError &&
-            ["device_already_active", "device_limit_reached", "registration_inactive"].includes(error.reason)) {
+            ["device_already_active", "device_limit_reached", "registration_inactive", "challenge_superseded"].includes(error.reason)) {
           app.log.warn({ event: "guest_sms_registration_rejected", reason: error.reason }, "SMS registration rejected");
           return reply.status(409).send({
             status: "error",

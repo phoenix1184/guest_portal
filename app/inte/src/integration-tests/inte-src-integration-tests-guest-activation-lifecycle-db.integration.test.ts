@@ -120,7 +120,7 @@ test('Activation lifecycle DB: slot reservation counts prepared operations under
     assert.equal(results.filter(value=>value.status==='fulfilled').length,1);
     const denied = results.find(value=>value.status==='rejected');
     assert.ok(denied && denied.status==='rejected');
-    assert.equal((denied.reason as Error).message,'ACTIVATION_DEVICE_LIMIT');
+    assert.equal((denied.reason as {reason?:string}).reason,'device_limit_reached');
     assert.equal((await f.client.query('SELECT count(*)::integer AS count FROM public.guest_activation_operations WHERE registration_id=$1',[f.registrationId])).rows[0].count,1);
   } finally { config.access.maxDevicesPerAccess=maximum; await f.close(); }
 });

@@ -212,7 +212,9 @@ The dedicated PostgreSQL cluster uses a NOLOGIN owner (`guest_portal_admin`). Se
 
 Existing volumes are NOT migrated by Compose. Back up first and retain the old images and configuration until the roles, grants, passwords and connection policies have been migrated and verified separately. Never delete an existing volume to trigger initialization. Do not run this bootstrap on a shared server. Changing `.env` alone does not rotate existing passwords.
 
-Back up the `db-data` volume regularly, e.g. with `pg_dump` from the `db` container.
+The bootstrap runs once, in a single transaction (`psql -1`). If it fails, nothing is left behind and the database container stops; fix the cause and start again with an empty volume (`docker compose down -v`, fresh installation only, never on a volume with data).
+
+Backup and restore: [deploy/postgres/BACKUP_RESTORE.md](deploy/postgres/BACKUP_RESTORE.md) (`pg_dump -Fc`, data-only restore into a freshly bootstrapped instance).
 
 **Updating an existing installation:** apply the migrations in `app/migrations/` that are newer than
 your installation, in file-name order, as role `guest_portal_admin` (new installations need none,
@@ -226,7 +228,7 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d guest_portal -c
 
 ## Development
 
-Architecture and the source-copy rule: [app/docs/ARCHITECTURE.md](app/docs/ARCHITECTURE.md). Release procedure: [app/docs/BUILDING.md](app/docs/BUILDING.md#public-release-59).
+Architecture and the source-copy rule: [app/docs/ARCHITECTURE.md](app/docs/ARCHITECTURE.md). Release procedure: [app/docs/BUILDING.md](app/docs/BUILDING.md#public-release-591).
 
 ```sh
 # build images

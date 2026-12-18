@@ -60,7 +60,7 @@ FROM public.registrations r`;
 type Row = Record<string, unknown> & { email: string | null; phone: string | null };
 const mask = ({ email, phone, ...rest }: Row) => ({ ...rest, email: maskEmail(email), phone: maskPhone(phone) });
 
-export function registerReadApi(app: FastifyInstance, pool: Pick<Pool, "connect">, token: string | null): void {
+export function registerReadApi(app: FastifyInstance, pool: Pick<Pool, "connect">, token: string | null, qrTokenTtlMinutes = 15): void {
   if (!token) return;
   // Every query runs in a read-only transaction.
   const query = async (sql: string, params: unknown[] = []) => {
@@ -140,7 +140,7 @@ export function registerReadApi(app: FastifyInstance, pool: Pick<Pool, "connect"
     scope.get(`${READ_API_PREFIX}config`, async () => ({
       adminAuthMode: process.env.ADMIN_AUTH_MODE?.trim() === "trusted-proxy" ? "trusted-proxy" : "local",
       defaultLocale: process.env.DEFAULT_LOCALE ?? null,
-      qrTokenTtlMinutes: Number(process.env.QR_TOKEN_TTL_MINUTES ?? 15),
+      qrTokenTtlMinutes, // validated value from config.qr.tokenTtlMinutes
       guestWifiSsid: process.env.GUEST_WIFI_SSID ?? null,
       note: "SMS_ENABLED and QR_ENABLED belong to the portal service and are not visible here."
     }));
