@@ -221,6 +221,27 @@ export function browserScriptTabs(): string {
     }, refreshSeconds * 1000);
 
     window.setInterval(updateGuestCountdowns, 1000);
+
+    // Warning banner: /readyz reports "stale" when the portal has written no heartbeat for a minute.
+    (function watchPortalHeartbeat() {
+      const anchor = document.querySelector(".tabs");
+      if (!anchor) return;
+      const banner = document.createElement("p");
+      banner.className = "message error portal-warning";
+      banner.setAttribute("role", "alert");
+      banner.hidden = true;
+      banner.textContent = M("portal_not_responding");
+      anchor.before(banner);
+      async function check() {
+        try {
+          const response = await fetch("/readyz", { cache: "no-store", headers: { "Accept": "application/json" } });
+          const body = await response.json();
+          banner.hidden = body.portal !== "stale";
+        } catch { /* keep the last state when the admin itself cannot be reached */ }
+      }
+      void check();
+      window.setInterval(check, 30000);
+    })();
   })();`;
 }
 

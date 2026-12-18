@@ -12,9 +12,9 @@
     "contentType": "text/html; charset=utf-8"
   },
   "/admin.js": {
-    "sha256": "827e83ad19dccb8abb93a23ba80d9c93fcafa7c33ca2ca804ea95ee3f5220d0c",
-    "bytes": 284036,
-    "etag": "\"gn6DrRncy4q7k6I7qA2ck_yvp8M8osqA\"",
+    "sha256": "bb54e2ce956d3eb60653c25905bfadfa87d555ff711557f1f086bfbc017a3371",
+    "bytes": 284945,
+    "etag": "\"u1TizpVtPrYGU8JZBb-t-ofVVf9xFVfx\"",
     "contentType": "application/javascript; charset=utf-8"
   },
   "/admin.css": {
@@ -30,8 +30,8 @@
     "contentType": "application/javascript; charset=utf-8"
   },
   "/admin-runtime-config.js": {
-    "sha256": "3f31d621368bc0812910a1ca546d951925744d39a6a19606a4d56063ce31293a",
-    "bytes": 53608,
+    "sha256": "cdbcd4d72033961eae79f023494e0323b0e25b5fa2395b5313b73171402f4065",
+    "bytes": 53738,
     "etag": null,
     "contentType": "application/javascript; charset=utf-8"
   },

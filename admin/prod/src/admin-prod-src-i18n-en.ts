@@ -588,6 +588,7 @@ export const en = {
   "ui.guest_reactivated_successfully_valid_until": "Guest reactivated successfully. Valid until: ",
   "ui.guest_there_job": "For this guest there is job #",
   "ui.guest_without_name": "Guest without a name",
+  "ui.portal_not_responding": "The guest portal is not responding. Requests made here are only carried out once the portal runs again.",
   "ui.history_could_not_be_loaded": "History could not be loaded.",
   "ui.history_updated_at": "History updated at ",
   "ui.holiday_approved": "30 days approved",

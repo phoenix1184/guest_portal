@@ -588,6 +588,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ui.guest_reactivated_successfully_valid_until": "Gast erfolgreich reaktiviert. Gültig bis: ",
   "ui.guest_there_job": "Für diesen Gast besteht Auftrag #",
   "ui.guest_without_name": "Gast ohne Namensangabe",
+  "ui.portal_not_responding": "Das Gästeportal meldet sich nicht. Aufträge aus dem Admin werden erst ausgeführt, wenn das Portal wieder läuft.",
   "ui.history_could_not_be_loaded": "Verlauf konnte nicht geladen werden.",
   "ui.history_updated_at": "Verlauf aktualisiert um ",
   "ui.holiday_approved": "30 Tage freigegeben",
