@@ -121,7 +121,7 @@ CMD ["node", "dist/admin-prod-src-server.js"]
 # Final image: the prepared root filesystem as ONE layer. Files removed above (OpenSSL, zlib,
 # apk, busybox) are really gone instead of only being hidden by a later layer.
 FROM scratch AS runtime
-LABEL org.opencontainers.image.version="5.9.8"
+LABEL org.opencontainers.image.version="5.9.10"
 COPY --from=runtime_root / /
 COPY docs/ADMIN_LOGIN.md docs/QR_DISPLAY.md /app/docs/
 ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \

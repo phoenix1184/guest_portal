@@ -1,7 +1,9 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { BlockList, isIP } from 'node:net';
 import { localActors } from './admin-prod-src-actor.js';
+import { runAdminLogoutHooks } from './admin-prod-src-logout-hooks.js';
 import { resolveRequestLanguage, tl, type Language } from './admin-prod-src-i18n.js';
 
 function value(name:string) {
@@ -34,6 +36,19 @@ export function localLogin(app:FastifyInstance) {
   // Failed attempts per client IP (req.ip honours ADMIN_TRUSTED_PROXY_CIDRS). Without trusted-proxy settings
   // behind a reverse proxy every client shares the proxy address and therefore one counter.
   const failures=new Map<string,number[]>();
+  // Budget for all clients together: many failures from many IPs slow down every login except those from
+  // ADMIN_LOGIN_BUDGET_EXEMPT_CIDRS (e.g. the management network). Exempt clients are neither counted nor blocked
+  // by it, so an attacker cannot lock the administrator out. The per-IP limit above still applies to everyone.
+  // shortcut: counted per process, not across several admin instances; the shipped compose runs one.
+  const exempt=new BlockList();
+  for(const cidr of (process.env.ADMIN_LOGIN_BUDGET_EXEMPT_CIDRS??'').split(',').map(x=>x.trim()).filter(Boolean)){
+    const [address,bits,...rest]=cidr.split('/'), family=isIP(address??'');
+    if(!address||!family||rest.length||!/^(0|[1-9][0-9]*)$/.test(bits??'')||Number(bits)>(family===4?32:128)) throw new Error('Invalid ADMIN_LOGIN_BUDGET_EXEMPT_CIDRS entry');
+    exempt.addSubnet(address,Number(bits),family===4?'ipv4':'ipv6');
+  }
+  const isExempt=(ip:string)=>{ const plain=ip.replace(/^::ffff:/i,''), family=isIP(plain); return !!family&&exempt.check(plain,family===4?'ipv4':'ipv6'); };
+  const SHARED_LIMIT=30, SHARED_WINDOW_MS=300000;
+  let shared:number[]=[];
   app.register(async scope=>{
     scope.addContentTypeParser('application/x-www-form-urlencoded',{parseAs:'string',bodyLimit:4096},(_req,body,done)=>done(null,new URLSearchParams(String(body))));
     scope.get('/login',async (req,res)=>res.type('text/html').send(page(langOf(req))));
@@ -42,10 +57,14 @@ export function localLogin(app:FastifyInstance) {
       const now=Date.now();
       for(const [ip,list] of failures){ const recent=list.filter(t=>now-t<60000); if(recent.length) failures.set(ip,recent); else failures.delete(ip); }
       const mine=failures.get(req.ip)??[];
+      const counted=!isExempt(req.ip);
+      shared=shared.filter(t=>now-t<SHARED_WINDOW_MS);
+      if (counted && shared.length>=SHARED_LIMIT) return res.code(429).header('Retry-After','60').type('text/html').send(page(langOf(req),tl(langOf(req),'login.wait')));
       if (mine.length>=5) return res.code(429).header('Retry-After','60').type('text/html').send(page(langOf(req),tl(langOf(req),'login.wait')));
       if (!timingSafeEqual(expected,digest(req.body.get('username')??'',req.body.get('password')??''))) {
         if(!failures.has(req.ip) && failures.size>=1024) failures.delete(failures.keys().next().value!);
         failures.set(req.ip,[...mine,now]);
+        if(counted) shared=[...shared,now].slice(-SHARED_LIMIT);
         return res.code(401).type('text/html').send(page(langOf(req),tl(langOf(req),'login.failed')));
       }
       failures.delete(req.ip);
@@ -57,6 +76,7 @@ export function localLogin(app:FastifyInstance) {
       return res.header('Set-Cookie',cookie+'='+id+flags+'3600').redirect('/',303);
     });
     scope.post('/logout',async (req,res)=>{
+      if ((sessions.get(token(req))??0)>Date.now()) runAdminLogoutHooks(username);
       sessions.delete(token(req));
       return res.header('Set-Cookie',cookie+'='+flags+'0').redirect('/login',303);
     });

@@ -20,6 +20,7 @@ GRANT SELECT,UPDATE ON public.guest_access_reactivations TO guest_portal_app_run
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.guest_activation_operations TO guest_portal_app_runtime;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.hotspot_logins TO guest_portal_app_runtime;
 GRANT USAGE ON SEQUENCE public.hotspot_logins_id_seq TO guest_portal_app_runtime;
+GRANT SELECT,INSERT,UPDATE ON public.portal_heartbeat TO guest_portal_app_runtime;
 GRANT SELECT,UPDATE ON public.router_cleanup_jobs TO guest_portal_app_runtime;
 GRANT SELECT,UPDATE ON public.router_reconciliation_jobs TO guest_portal_app_runtime;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.sms_otp_challenges TO guest_portal_app_runtime;
@@ -41,6 +42,7 @@ GRANT SELECT,INSERT ON public.guest_access_reactivation_targets TO guest_portal_
 GRANT SELECT,INSERT ON public.guest_access_reactivations TO guest_portal_admin_runtime;
 GRANT SELECT ON public.guest_activation_operations TO guest_portal_admin_runtime;
 GRANT SELECT, UPDATE (created_at) ON public.hotspot_logins TO guest_portal_admin_runtime; -- row-lock permission, not table-wide UPDATE
+GRANT SELECT ON public.portal_heartbeat TO guest_portal_admin_runtime;
 GRANT SELECT,INSERT,UPDATE ON public.router_cleanup_jobs TO guest_portal_admin_runtime;
 GRANT SELECT,INSERT ON public.router_reconciliation_jobs TO guest_portal_admin_runtime;
 GRANT SELECT,UPDATE ON public.sms_otp_challenges TO guest_portal_admin_runtime;

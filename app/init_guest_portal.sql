@@ -1935,11 +1935,18 @@ CREATE TRIGGER guest_portal_work_notify AFTER INSERT OR UPDATE ON public.router_
 
 -- Migration history (deploy/migrate.sh). Every file in app/migrations/ that this schema already
 -- contains MUST be listed here, in the same commit that adds the file.
+-- One row, written by the portal, read by the admin's /readyz (20261218-portal-heartbeat.sql).
+CREATE TABLE public.portal_heartbeat (
+    id smallint PRIMARY KEY CHECK (id = 1),
+    beat_at timestamp with time zone NOT NULL
+);
+
 CREATE TABLE guest_portal_admin.schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now());
 INSERT INTO guest_portal_admin.schema_migrations(name) VALUES
   ('20261122-holiday-approval.sql'),
   ('20261129-neutral-display-labels.sql'),
-  ('20261129-worker-wakeup-notify.sql');
+  ('20261129-worker-wakeup-notify.sql'),
+  ('20261218-portal-heartbeat.sql');
 
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 REVOKE ALL ON SCHEMA guest_portal_admin FROM PUBLIC;

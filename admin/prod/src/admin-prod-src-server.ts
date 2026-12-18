@@ -29,6 +29,7 @@ import { assertGuestDatabaseBoundary } from "./admin-prod-src-db-boundary.js";
 import { accessResumeBrowserScript, budgetResetBrowserScript, escapeHtml, page, sendBrowserScript } from "./admin-prod-src-html.js";
 import type { QrAccessType } from "./admin-prod-src-qr-service.js";
 import { APP_VERSION, APP_VERSION_CSS } from "./admin-prod-src-version.js";
+import { portalReadiness } from "./admin-prod-src-portal-readiness.js";
 
 let liveRouterReconciliation: QueuedRouterReconciliation | null = null;
 let listenerStartLogged = false;
@@ -223,6 +224,14 @@ app.post<{ Body: unknown }>("/api/maintenance/router-reconciliation/refresh", {
 app.get("/healthz", async () => {
   await pool.query("SELECT 1");
   return { status: "ok" };
+});
+
+// Readiness for monitoring: also needs a fresh portal heartbeat. Not used by the Docker healthcheck on purpose:
+// Traefik would otherwise hide the admin exactly when the portal is down and the admin is needed.
+app.get("/readyz", async (_request, reply) => {
+  await pool.query("SELECT 1");
+  const portal = await portalReadiness(pool);
+  return reply.code(portal === "ok" ? 200 : 503).send({ status: portal === "ok" ? "ok" : "not_ready", portal });
 });
 
 app.get("/admin-runtime-config.js", async (_request, reply) => {

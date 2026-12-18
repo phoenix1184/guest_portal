@@ -11,6 +11,7 @@ import { getRequestActor } from "./admin-prod-src-actor.js";
 import { registerAdminAuthGuard } from "./admin-prod-src-auth-guard.js";
 import { createGodmodeCredentials, type GodmodeCredentials } from "./admin-prod-src-godmode-credentials.js";
 import { createGodmodeSessions, GODMODE_SESSION_TTL_MS } from "./admin-prod-src-godmode-sessions.js";
+import { onAdminLogout } from "./admin-prod-src-logout-hooks.js";
 import { registerRouterMaintenanceRoutes } from "./admin-prod-src-router-maintenance-routes.js";
 import { registerRouterImportRoutes } from "./admin-prod-src-router-import-routes.js";
 import { createRouterCleanupBatchStore, RouterCleanupBatchStoreConflict } from "./admin-prod-src-router-cleanup-batch-store.js";
@@ -64,6 +65,8 @@ export function registerGodmodeRoutes(app: FastifyInstance, options: {
     registerAdminAuthGuard(scope);
     const credentials = options.credentials ?? createGodmodeCredentials();
     const sessions = createGodmodeSessions(credentials, options.now ?? Date.now);
+    // A local logout also ends the elevated session, so the same user cannot pick it up again after logging back in.
+    onAdminLogout(subject => { sessions.revokeSubject(subject); });
     maintenanceAuthorized = request => {
       const actor = getRequestActor(request.headers);
       return authenticated(actor) && !!actor.subject &&

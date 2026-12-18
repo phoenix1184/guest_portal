@@ -387,3 +387,22 @@ test('SMS frontend: editing phone returns to SMS registration without sending', 
   assert.equal(p.el('sms-verification-panel').hidden,true);
   assert.equal(p.smsCalls().length,1);
 });
+
+test('SMS frontend: waiting time after wrong codes blocks confirming, not sending a new SMS', async () => {
+  const p=await portal(true, async url => url==='/sms/register' ? issued()
+    : response(429,{ reason:'rate_limited', message:'Fixture too many attempts' },'120'));
+  await p.fire('sms-registration-form','submit');
+  p.el('smsOtpCode').value='482739';
+  await p.fire('sms-otp-form','submit');
+  assert.equal(p.smsCalls().filter(call => call.url==='/sms/verify').length,1);
+  assert.equal(p.el('sms-otp-submit').disabled,true);
+  assert.match(p.el('sms-otp-submit').textContent,/120 s/);
+  await p.advance(61000);
+  assert.equal(p.el('sms-resend-button').disabled,false,'the send cooldown must not carry the verify waiting time');
+  assert.equal(p.el('sms-otp-submit').disabled,true);
+  p.el('smsOtpCode').value='482739';
+  await p.fire('sms-otp-form','submit');
+  assert.equal(p.smsCalls().filter(call => call.url==='/sms/verify').length,1,'no request while the waiting time runs');
+  await p.advance(60000);
+  assert.equal(p.el('sms-otp-submit').disabled,false);
+});

@@ -92,6 +92,8 @@
   let smsVerificationBlocked = false;
   let smsActivationPending = false;
   let smsSendUntil = 0;
+  // Waiting time after too many wrong codes: applies to the confirm button, not to sending a new SMS.
+  let smsVerifyUntil = 0;
   let smsCooldownTimer = null;
   let smsRequestRevision = 0;
 
@@ -1017,6 +1019,7 @@
       if (element) element.disabled = !smsEnabled || smsBusy || (smsActivationPending && id === "sms-resume-button");
     }
     const seconds = Math.max(0, Math.ceil((smsSendUntil - Date.now()) / 1000));
+    const verifySeconds = Math.max(0, Math.ceil((smsVerifyUntil - Date.now()) / 1000));
     const send = smsRegistrationForm?.querySelector('button[type="submit"]');
     if (send) {
       send.disabled = !smsEnabled || smsBusy || smsActivationPending || seconds > 0;
@@ -1042,13 +1045,15 @@
     if (verify) {
       verify.disabled = !smsEnabled || smsBusy || !smsPending ||
         (smsVerificationBlocked && !smsActivationPending) ||
+        (!smsActivationPending && verifySeconds > 0) ||
         (smsActivationPending && Date.now() < connectionCheckCooldownUntil);
       verify.textContent = smsActivationPending
         ? smsBusy ? M("checking_wi_fi_activation") : M("retry_wi_fi_activation")
-        : smsBusy && smsOperation === "verify" ? M("confirming_code") : M("confirm_sms_code");
+        : smsBusy && smsOperation === "verify" ? M("confirming_code")
+        : verifySeconds ? M("confirm_sms_code_s", { seconds: verifySeconds }) : M("confirm_sms_code");
     }
     if (smsCooldownTimer) window.clearTimeout(smsCooldownTimer);
-    const refreshSeconds = Math.max(seconds, smsActivationPending
+    const refreshSeconds = Math.max(seconds, verifySeconds, smsActivationPending
       ? Math.ceil((connectionCheckCooldownUntil - Date.now()) / 1000) : 0);
     smsCooldownTimer = refreshSeconds > 0 ? window.setTimeout(updateSmsControls, 1000) : null;
   }
@@ -1143,6 +1148,7 @@
       return;
     }
     const previous = smsPending;
+    const previousBlocked = smsVerificationBlocked;
     smsPending = { phone: input.phone, fullName: input.fullName, isHolidayGuest: input.isHolidayGuest,
       challengeId: null, codeLength: smsCodeLength, expiresAt: null };
     smsVerificationBlocked = false;
@@ -1173,6 +1179,7 @@
         setStatus(M("delivery_status_unclear_if_sms_2"), "error");
       } else {
         smsPending = previous;
+        smsVerificationBlocked = previousBlocked;
         setStatus(errorMessage(error, M("sms_could_not_be_requested")), "error");
       }
     } finally { smsBusy = false; smsOperation = ""; updateSmsControls(); }
@@ -1226,6 +1233,10 @@
       return;
     }
     if (!state.mac) { setStatus(M("open_guest_portal_directly_in"), "error"); return; }
+    if (Date.now() < smsVerifyUntil) {
+      setStatus(M("wait_until_waiting_time_shown"), "error");
+      return;
+    }
     const payload = { clientMac: state.mac, code,
       ...(smsPending.challengeId ? { challengeId: smsPending.challengeId } : { phone: smsPending.phone }) };
     smsBusy = true;
@@ -1249,7 +1260,7 @@
         const destination = byId("sms-destination-message");
         if (destination) destination.textContent = M("mobile_number_confirmed_no_new");
       }
-      if (error?.retryAfter) smsSendUntil = Math.max(smsSendUntil, Date.now() + error.retryAfter * 1000);
+      if (error?.retryAfter) smsVerifyUntil = Math.max(smsVerifyUntil, Date.now() + error.retryAfter * 1000);
       setStatus(errorMessage(error, M("sms_code_could_not_be")), "error");
     } finally { smsBusy = false; smsOperation = ""; updateSmsControls(); }
   }

@@ -366,6 +366,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ui.request_new_sms_code": "Neuen SMS-Code anfordern",
   "ui.request_new_sms_code_s": "Neuen SMS-Code anfordern ({seconds} s)",
   "ui.request_sms_code": "SMS-Code anfordern",
+  "ui.confirm_sms_code_s": "SMS-Code bestätigen ({seconds} s)",
   "ui.request_sms_code_s": "SMS-Code anfordern ({seconds} s)",
   "ui.requesting_sms": "SMS wird angefordert …",
   "ui.requesting_sms_code": "SMS-Code wird angefordert …",

@@ -65,9 +65,13 @@ export function browserScriptHistory(): string {
       }
     }
 
+    // Only the newest request may render: an older answer arriving late must not replace newer results.
+    let historyLoadId = 0;
+
     async function loadHistory(options = {}) {
       const panel = document.querySelector("[data-history-panel]");
       const message = panel.querySelector("[data-history-message]");
+      const loadId = ++historyLoadId;
 
       try {
         const response = await fetch(historyUrl(), {
@@ -82,6 +86,7 @@ export function browserScriptHistory(): string {
         }
 
         const items = await response.json();
+        if (loadId !== historyLoadId) return;
         renderHistory(items);
         if (selectedHistoryId) {
           const current = items.find(item => item.historyId === selectedHistoryId);
@@ -109,6 +114,7 @@ export function browserScriptHistory(): string {
             "."
         );
       } catch (error) {
+        if (loadId !== historyLoadId) return;
         setMessage(
           message,
           error instanceof Error

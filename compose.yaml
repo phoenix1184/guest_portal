@@ -37,7 +37,7 @@ services:
 
   guest-portal:
     container_name: guest-portal
-    image: ${GUEST_PORTAL_IMAGE:-guest-portal:5.9.8}
+    image: ${GUEST_PORTAL_IMAGE:-guest-portal:5.9.10}
     pull_policy: never
     restart: unless-stopped
     depends_on:
@@ -94,7 +94,7 @@ services:
 
   admin:
     container_name: guest-portal-admin
-    image: ${GUEST_PORTAL_ADMIN_IMAGE:-guest-portal-admin:5.9.8}
+    image: ${GUEST_PORTAL_ADMIN_IMAGE:-guest-portal-admin:5.9.10}
     pull_policy: never
     profiles: ["admin"]
     restart: unless-stopped
@@ -142,6 +142,7 @@ services:
       - ADMIN_LOGIN_USER_FILE
       - ADMIN_LOGIN_PASSWORD
       - ADMIN_LOGIN_PASSWORD_FILE
+      - ADMIN_LOGIN_BUDGET_EXEMPT_CIDRS
       - ADMIN_READ_TOKEN
       - ADMIN_READ_TOKEN_FILE
       - HA_QR_ISSUE_TOKEN

@@ -12,9 +12,9 @@
     "contentType": "text/html; charset=utf-8"
   },
   "/admin.js": {
-    "sha256": "1993ab2d551080b8dfe5fa9f879fb865a2667ee98a61260b63f9217c36f4d93c",
-    "bytes": 283773,
-    "etag": "\"GZOrLVUQgLjf5fqfh5-4ZaJmfumKYSYL\"",
+    "sha256": "827e83ad19dccb8abb93a23ba80d9c93fcafa7c33ca2ca804ea95ee3f5220d0c",
+    "bytes": 284036,
+    "etag": "\"gn6DrRncy4q7k6I7qA2ck_yvp8M8osqA\"",
     "contentType": "application/javascript; charset=utf-8"
   },
   "/admin.css": {

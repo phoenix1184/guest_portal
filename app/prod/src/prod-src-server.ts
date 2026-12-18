@@ -1,5 +1,6 @@
 import { registerLanguageHook, renderPage, runtimeConfigScript } from "./lib/prod-src-lib-i18n.js";
 import { startAccessReactivationWorker } from "./lib/prod-src-lib-access-reactivation-worker.js";
+import { startPortalHeartbeat } from "./lib/prod-src-lib-portal-heartbeat.js";
 import { createPortalRouterReconciliation } from "./lib/prod-src-lib-router-reconciliation-runtime.js";
 import { startAccessExtensionWorker } from "./lib/prod-src-lib-access-extension-worker.js";
 import { isIP } from "node:net";
@@ -323,6 +324,9 @@ app.get("/", async (_request, reply) => {
   startupPhase = "expiry_cleanup_worker";
   const stopExpiryCleanupWorker = await startExpiryCleanupWorker(app.log);
   app.addHook("onClose", async () => { await stopExpiryCleanupWorker(); });
+  // Hooks cannot be added once the server listens, so the heartbeat starts here.
+  const stopHeartbeat = startPortalHeartbeat(app.log);
+  app.addHook("onClose", async () => { stopHeartbeat(); });
   startupPhase = "http_listener";
   await app.listen({
     port: config.port,

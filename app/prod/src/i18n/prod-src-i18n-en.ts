@@ -366,6 +366,7 @@ export const en = {
   "ui.request_new_sms_code": "Request new SMS code",
   "ui.request_new_sms_code_s": "Request new SMS code ({seconds} s)",
   "ui.request_sms_code": "Request SMS code",
+  "ui.confirm_sms_code_s": "Confirm SMS code ({seconds} s)",
   "ui.request_sms_code_s": "Request SMS code ({seconds} s)",
   "ui.requesting_sms": "Requesting SMS …",
   "ui.requesting_sms_code": "Requesting SMS code …",

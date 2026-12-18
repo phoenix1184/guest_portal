@@ -66,3 +66,45 @@ test('credentials fail closed; file login reaches nested routes; proxy never fal
   assert.equal((await proxy.inject({url:'/login',headers:{cookie}})).statusCode,401);await proxy.close();
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test('local logout ends the elevated session, a new login does not bring it back',async()=>{
+ for(const k of ['ADMIN_LOGIN_USER','ADMIN_LOGIN_PASSWORD']) delete process.env[k+'_FILE'];
+ Object.assign(process.env,{ADMIN_PUBLIC_ORIGIN:origin,ADMIN_LOGIN_USER:username,ADMIN_LOGIN_PASSWORD:password});
+ const {createGodmodeSessions}=await import('../dist/admin-prod-src-godmode-sessions.js');
+ const {onAdminLogout}=await import('../dist/admin-prod-src-logout-hooks.js');
+ const app=build('local'), headers={origin,'content-type':'application/x-www-form-urlencoded'};
+ const login={method:'POST',url:'/login',headers,payload:new URLSearchParams({username,password}).toString()};
+ const sessions=createGodmodeSessions({enabled:true,async verify(v){return v==='unit-test-elevation';}});
+ onAdminLogout(subject=>{sessions.revokeSubject(subject);});
+ const cookie=(await app.inject(login)).headers['set-cookie'].split(';')[0];
+ const who=(await app.inject({url:'/',headers:{cookie}})).json();
+ const granted=await sessions.unlock(who,'unit-test-elevation');
+ assert.equal(granted.status,'unlocked');
+ assert.notEqual(sessions.inspect(who,granted.token),null);
+ await app.inject({...login,url:'/logout',headers:{...headers,cookie},payload:''});
+ const again=(await app.inject(login)).headers['set-cookie'].split(';')[0];
+ assert.ok(again);
+ assert.equal(sessions.inspect(who,granted.token),null);
+ await app.close();
+});
+
+test('shared login budget: many failing IPs slow everyone down, the exempt management network keeps access',async()=>{
+ for(const k of ['ADMIN_LOGIN_USER','ADMIN_LOGIN_PASSWORD']) delete process.env[k+'_FILE'];
+ Object.assign(process.env,{ADMIN_PUBLIC_ORIGIN:origin,ADMIN_LOGIN_USER:username,ADMIN_LOGIN_PASSWORD:password,ADMIN_LOGIN_BUDGET_EXEMPT_CIDRS:'192.0.2.0/24'});
+ const app=build('local'), headers={origin,'content-type':'application/x-www-form-urlencoded'};
+ const good=remoteAddress=>({method:'POST',url:'/login',headers,remoteAddress,payload:new URLSearchParams({username,password}).toString()});
+ const bad=remoteAddress=>({method:'POST',url:'/login',headers,remoteAddress,payload:'username=x&password=bad'});
+ for(let i=0;i<30;i++)assert.equal((await app.inject(bad('203.0.113.'+(i+1)))).statusCode,401,'each IP stays under its own limit');
+ assert.equal((await app.inject(good('198.51.100.7'))).statusCode,429,'a new IP is slowed by the shared budget');
+ assert.equal((await app.inject(good('192.0.2.50'))).statusCode,303,'the management network is exempt');
+ for(let i=0;i<5;i++)assert.equal((await app.inject(bad('192.0.2.60'))).statusCode,401);
+ assert.equal((await app.inject(bad('192.0.2.60'))).statusCode,429,'the per-IP limit still applies to exempt clients');
+ assert.equal((await app.inject(good('192.0.2.50'))).statusCode,303,'failures of exempt clients do not count toward the shared budget');
+ await app.close();delete process.env.ADMIN_LOGIN_BUDGET_EXEMPT_CIDRS;
+});
+test('invalid exempt network entries are rejected at startup',async()=>{
+ for(const k of ['ADMIN_LOGIN_USER','ADMIN_LOGIN_PASSWORD']) delete process.env[k+'_FILE'];
+ Object.assign(process.env,{ADMIN_PUBLIC_ORIGIN:origin,ADMIN_LOGIN_USER:username,ADMIN_LOGIN_PASSWORD:password,ADMIN_LOGIN_BUDGET_EXEMPT_CIDRS:'192.0.2.0/33'});
+ assert.throws(()=>build('local'),/ADMIN_LOGIN_BUDGET_EXEMPT_CIDRS/);
+ delete process.env.ADMIN_LOGIN_BUDGET_EXEMPT_CIDRS;
+});

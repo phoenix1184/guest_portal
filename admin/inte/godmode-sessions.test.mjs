@@ -147,3 +147,13 @@ test('Godmode sessions: malformed tokens reject and new service instances cannot
   const restarted = createGodmodeSessions(credentials());
   assert.equal(restarted.inspect(actor(), current.token), null);
 });
+
+test('Godmode sessions: revokeSubject ends every elevated session of that user only', async () => {
+  const sessions = createGodmodeSessions(credentials());
+  const alice = grant(await sessions.unlock(actor('alice'), password));
+  const bob = grant(await sessions.unlock(actor('bob'), password));
+  assert.equal(sessions.revokeSubject('alice'), 1);
+  assert.equal(sessions.inspect(actor('alice'), alice.token), null);
+  assert.notEqual(sessions.inspect(actor('bob'), bob.token), null);
+  assert.equal(sessions.revokeSubject('nobody'), 0);
+});

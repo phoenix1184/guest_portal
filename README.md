@@ -111,6 +111,7 @@ script is safe: existing values are kept. For unattended use export the values f
 ```sh
 docker compose ps                          # all services "healthy"
 curl -s http://127.0.0.1:3000/healthz      # portal
+curl -s http://127.0.0.1:3001/readyz       # admin: 200 only while the portal's heartbeat is fresh
 ```
 
 The portal listens on `127.0.0.1:3000`, the admin UI on `127.0.0.1:3001`. Point your TLS reverse proxy at these
@@ -220,6 +221,27 @@ With the default compose network, a proxy running on the host connects from `172
 
 Select `ADMIN_AUTH_MODE=trusted-proxy` for external authentication or `local` for the built-in form. Blank, unset and legacy `none` now require local login credentials. No fallback on proxy failures. See [setup and migration](admin/docs/ADMIN_LOGIN.md), also included in the admin image at `/app/docs/ADMIN_LOGIN.md`.
 
+### Health and readiness
+
+| Service | Endpoint | Meaning |
+|---|---|---|
+| Portal | `GET /healthz` | Process is up and the database answers (`SELECT 1`). Used by the Docker healthcheck. |
+| Admin | `GET /healthz` | Same for the admin service. Used by the Docker healthcheck. |
+| Admin | `GET /readyz` | `200` only while the **portal heartbeat** is fresh, otherwise `503` with `{"status":"not_ready","portal":"stale"\|"unknown"}`. For monitoring. |
+
+**Portal heartbeat.** The portal writes the current time into the single row of `public.portal_heartbeat` every
+15 seconds. The admin's `/readyz` reads that row; it counts as fresh for 60 seconds. This shows that the portal
+process is really running, not just that its database is reachable. If the heartbeat cannot be written, the portal logs
+`guest_portal_heartbeat_failed` once per outage and keeps serving guests. `/readyz` needs no login and returns no
+details beyond `ok`, `stale` or `unknown`.
+
+`/readyz` is deliberately **not** used as a Docker healthcheck: a reverse proxy such as Traefik only routes to
+healthy containers, so the admin would disappear exactly when you need it to investigate a portal problem. Point your
+monitoring at `/readyz` instead (internal network only, port 3001 in the default setup).
+
+Existing installations: `bash deploy/migrate.sh` creates the table (`20261218-portal-heartbeat.sql`). Until it
+exists `/readyz` answers `503` with `portal: unknown`; guests are not affected.
+
 ### Branding
 
 Both images ship a neutral look. Mount a branding directory to customise it:
@@ -296,7 +318,7 @@ in `app/init_guest_portal.sql`). Installations older than 5.9 must apply the old
 
 ## Development
 
-Architecture and the source-copy rule: [app/docs/ARCHITECTURE.md](app/docs/ARCHITECTURE.md). Release procedure: [app/docs/BUILDING.md](app/docs/BUILDING.md#public-release-598).
+Architecture and the source-copy rule: [app/docs/ARCHITECTURE.md](app/docs/ARCHITECTURE.md). Release procedure: [app/docs/BUILDING.md](app/docs/BUILDING.md#public-release-5910).
 
 ```sh
 # build images

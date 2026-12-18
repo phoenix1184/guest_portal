@@ -125,6 +125,7 @@ async function exerciseStartup(failedPhase?: string) {
     connectionConfig: { host: 'fixture' },
     createPgWakeupListener: (connection: unknown) => ({ connection }),
     createWorkerPulse: () => pulse,
+    startPortalHeartbeat: () => () => {},
     startAccessExtensionWorker: (_logger: unknown, options: { pulse?: unknown }) => {
       assert.equal(options.pulse, pulse);
       return step('extension_worker');

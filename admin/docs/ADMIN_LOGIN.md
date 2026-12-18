@@ -45,5 +45,12 @@ expire after one hour and end on restart. Use a single replica. Five failures
 within a minute from one client IP block further attempts from that IP for a minute. Set
 ADMIN_TRUSTED_PROXY_CIDRS so the real client IP is used; behind a proxy without it all
 clients share the proxy address and therefore one counter.
+Besides the per-IP limit there is a budget for all clients together: 30 failed sign-ins within five
+minutes from different IPs make every further sign-in wait (HTTP 429, retry after a minute). Clients from the
+networks in ADMIN_LOGIN_BUDGET_EXEMPT_CIDRS (comma-separated IPv4/IPv6 CIDRs, for example your management network:
+`192.0.2.0/24`) are neither counted nor blocked by this shared budget, so an attacker cannot lock the
+administrator out. The per-IP limit still applies to them. The shared budget is counted per process (use one
+replica). An invalid entry prevents startup.
+Signing out also ends an elevated (Godmode) session of that user.
 Keep upstream rate limits and prefer proxy MFA for internet-facing deployments.
 Health checks and separately authenticated integrations retain their own rules.

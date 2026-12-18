@@ -89,6 +89,12 @@ export function createGodmodeSessions(credentials: GodmodeCredentials, now: () =
       return { status: "unlocked", token, expiresAt };
     },
     inspect,
+    // Ends every elevated session of one user (local logout).
+    revokeSubject(subject: string): number {
+      let removed = 0;
+      for (const [key, session] of sessions) if (session.subject === subject) { sessions.delete(key); removed += 1; }
+      return removed;
+    },
     revoke(actor: RequestActor, token: unknown): boolean {
       if (!inspect(actor, token)) return false;
       const key = tokenKey(token);
