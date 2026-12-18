@@ -516,6 +516,36 @@ export async function emailVerifyRoutes(app: FastifyInstance) {
             )
           );
       } catch (error) {
+        // The mail link was opened away from the guest Wi-Fi (e.g. mobile data): the router cannot see the
+        // device. The e-mail stays confirmed and the portal activates it once the device is back on the Wi-Fi.
+        if (error instanceof Error && error.name === "QrHostValidationError") {
+          request.log.info(
+            {
+              event: "guest_email_link_device_not_on_wifi",
+              registrationId: tokenData.registrationId,
+              deviceId: tokenData.deviceId,
+              clientIp
+            },
+            "E-mail link opened outside the guest Wi-Fi; activation waits for the device"
+          );
+          return reply
+            .status(200)
+            .type("text/html")
+            .send(
+              htmlPage(
+                t("msg.e_mail_address_confirmed"),
+                `
+                  <div class="icon">✓</div>
+                  <h1>${t("html.e_mail_address_confirmed")}</h1>
+                  <div class="notice">
+                    ${t("html.email_link_not_on_wifi", { guestWifiSsid: escapeHtml(config.guestWifiSsid) })}
+                  </div>
+                `,
+                "success"
+              )
+            );
+        }
+
         request.log.error(
           {
             event: "guest_email_link_activation_failed",

@@ -27,6 +27,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "html.guest_wi_fi": "Gäste-WLAN",
   "html.guest_wi_fi_access_has_been": "Dein Gäste-WLAN-Zugang wurde serverseitig aktiviert.",
   "html.if_needed_connect_again": "Verbinde dich bei Bedarf erneut mit",
+  "html.email_link_not_on_wifi": "Deine E-Mail-Adresse ist bestätigt, aber dieses Gerät ist gerade nicht mit {guestWifiSsid} verbunden. Verbinde dich wieder mit dem Gäste-WLAN und öffne die Portalseite: Dein Zugang wird dort aktiviert. Diesen Link brauchst du dafür nicht mehr.",
   "html.if_you_are_no_longer_connected": "Falls du nicht mehr mit {guestWifiSsid} verbunden bist: Verbinde dich zuerst erneut mit dem Gäste-WLAN und öffne danach diesen E-Mail-Link nochmals.",
   "html.if_you_are_still_connected": "Wenn du noch mit",
   "html.important": "Wichtig",

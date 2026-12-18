@@ -27,6 +27,7 @@ export const en = {
   "html.guest_wi_fi": "Guest Wi-Fi",
   "html.guest_wi_fi_access_has_been": "Your guest Wi-Fi access has been activated on the server.",
   "html.if_needed_connect_again": "If needed, connect again to",
+  "html.email_link_not_on_wifi": "Your e-mail address is confirmed, but this device is not connected to {guestWifiSsid} right now. Connect to the guest Wi-Fi again and open the portal page: your access is then activated there. You do not need this link again.",
   "html.if_you_are_no_longer_connected": "If you are no longer connected to {guestWifiSsid}: first connect to the guest Wi-Fi again and then open this e-mail link once more.",
   "html.if_you_are_still_connected": "If you are still connected to",
   "html.important": "Important",
