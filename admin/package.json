@@ -1,6 +1,6 @@
 {
   "name": "guest-portal-admin",
-  "version": "5.9.5",
+  "version": "5.9.6",
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

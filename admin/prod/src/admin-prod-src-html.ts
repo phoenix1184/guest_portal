@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { RequestActor } from "./admin-prod-src-actor.js";
 import { browserMessagesPrelude, currentLanguage, t } from "./admin-prod-src-i18n.js";
+import { APP_VERSION_LABEL } from "./admin-prod-src-version.js";
 
 
 export function budgetResetBrowserScript(): string {
@@ -225,6 +226,7 @@ export function page(
       ${t("html.qr_links_session_data_are_not", { autoRefreshSeconds: autoRefreshSeconds })}
     </p>
   </main>
+  <p class="app-version">${APP_VERSION_LABEL}</p>
 </body>
 </html>`;
 }

@@ -113,7 +113,7 @@ async function exerciseStartup(failedPhase?: string) {
   const run = new Script(startupCode).runInNewContext({ ...plugins,
     app: { log: logger, register: () => step('plugin_registration'), get() {}, addHook() {},
       listen: () => step('http_listener') },
-    config: { sms: { enabled: false }, mikrotik: {}, port: 3000, logLevel: 'debug' }, pool: database, __dirname: 'fixture',
+    config: { sms: { enabled: false }, mikrotik: {}, port: 3000, logLevel: 'debug' }, APP_VERSION: 'test', pool: database, __dirname: 'fixture',
     path: { join: (...parts: string[]) => parts.join('/') },
     process: { env: { APP_ENV: 'production' }, exit: (code: number) => exits.push(code) }, logAppFailure,
     assertGuestDatabaseBoundary: () => step('database_boundary'),
@@ -166,6 +166,7 @@ test('App startup logging: successful startup preserves the existing start event
     'extension_worker', 'revocation_worker', 'reactivation_worker', 'expiry_cleanup_worker', 'http_listener'
   ]);
   assert.equal(result.records.filter(record => record.fields.event === 'guest_portal_started').length, 1);
+  assert.equal(result.records.find(record => record.fields.event === 'guest_portal_started')?.fields.version, 'test');
   assert.equal(result.records.some(record => record.level === 'error'), false);
 });
 

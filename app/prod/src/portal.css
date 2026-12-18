@@ -64,3 +64,4 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .language-switch a { padding: 2px 8px; border-radius: 999px; color: inherit; text-decoration: none; opacity: 0.65; }
 .language-switch a[aria-current="true"] { font-weight: 700; opacity: 1; outline: 1px solid currentColor; }
 .language-switch a:focus-visible { outline: 2px solid currentColor; opacity: 1; }
+.app-version { margin: 20px 0 0; padding: 0 16px calc(12px + env(safe-area-inset-bottom)); text-align: center; font-size: .75rem; color: var(--muted); opacity: .7; }

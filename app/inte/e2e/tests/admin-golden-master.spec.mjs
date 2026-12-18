@@ -7,6 +7,8 @@ import { test, expect } from "./fixtures.mjs";
 // Update on purpose: GOLDEN_UPDATE=1 (the new file lands in results/golden-master.json).
 const paths = ["/", "/?lang=en", "/admin.js", "/admin.css", "/admin-holiday.js", "/admin-runtime-config.js", "/healthz"];
 const sha = (body) => createHash("sha256").update(body).digest("hex");
+// The page footer shows the release number; it is neutralised so a release does not change the baseline.
+const stable = (body) => Buffer.from(body.toString("utf8").replace(/(<p class="app-version">)[^<]*/, "$1VERSION"));
 
 test("admin golden master: static output is byte-identical", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "output does not depend on the viewport");
@@ -14,8 +16,8 @@ test("admin golden master: static output is byte-identical", async ({ page }, te
   for (const path of paths) {
     const first = await page.request.get(path);
     expect(first.status(), path).toBe(200);
-    const body = await first.body();
-    const again = await (await page.request.get(path)).body();
+    const body = stable(await first.body());
+    const again = stable(await (await page.request.get(path)).body());
     expect(sha(again), `${path} must be deterministic`).toBe(sha(body));
     current[path] = { sha256: sha(body), bytes: body.length, etag: first.headers()["etag"] ?? null,
       contentType: first.headers()["content-type"] ?? null };

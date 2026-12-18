@@ -28,6 +28,7 @@ import { closeDatabase, pool } from "./admin-prod-src-db.js";
 import { assertGuestDatabaseBoundary } from "./admin-prod-src-db-boundary.js";
 import { accessResumeBrowserScript, budgetResetBrowserScript, escapeHtml, page, sendBrowserScript } from "./admin-prod-src-html.js";
 import type { QrAccessType } from "./admin-prod-src-qr-service.js";
+import { APP_VERSION } from "./admin-prod-src-version.js";
 
 let liveRouterReconciliation: QueuedRouterReconciliation | null = null;
 let listenerStartLogged = false;
@@ -357,7 +358,7 @@ async function start(): Promise<void> {
   }, "Router transport security warning");
   await app.listen({ host: config.host, port: config.port });
   app.log.info({ event: "guest_portal_admin_started", component: "admin", phase: "startup",
-    outcome: "succeeded", port: config.port, logLevel: adminLogLevel() }, "Guest portal admin started");
+    outcome: "succeeded", version: APP_VERSION, port: config.port, logLevel: adminLogLevel() }, "Guest portal admin started");
 }
 
 async function shutdown(signal: string): Promise<void> {

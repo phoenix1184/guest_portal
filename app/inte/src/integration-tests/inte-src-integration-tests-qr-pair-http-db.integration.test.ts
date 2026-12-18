@@ -867,3 +867,52 @@ test(
     }
   }
 );
+
+test(
+  "QR activation error with an operation parked for manual review answers without a retry",
+  async () => {
+    const fixture = await createQrFixture();
+    const app = Fastify();
+    let registrationId: number | null = null;
+
+    try {
+      await qrPairRoutes(app, {
+        mikrotikClient: {
+          async findHotspotHost(macAddress: string) {
+            return { address: clientIp, "mac-address": macAddress };
+          }
+        },
+        async activateAccess(claimedRegistrationId, _logger, deviceId) {
+          registrationId = claimedRegistrationId;
+          // The activation worker parks an uncertain operation for manual review before it fails.
+          const operationId = "abcdef12-0000-4000-8000-" + String(Date.now()).padStart(12, "0").slice(-12);
+          await fixture.client.query(
+            `INSERT INTO public.guest_activation_operations(id,registration_id,device_id,mikrotik_username,
+               password_ciphertext,password_iv,password_tag,profile,starts_at,ends_at,status)
+             VALUES($1,$2,$3,$4,'AAAA','AAAAAAAAAAAAAAAA','AAAAAAAAAAAAAAAAAAAAAA==','default',
+               clock_timestamp(),clock_timestamp()+interval '1 hour','needs_review')`,
+            [operationId, claimedRegistrationId, deviceId, `guest-${claimedRegistrationId}-${deviceId}-abcdef12`]
+          );
+          throw new Error("Simulated activation failure");
+        }
+      });
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/qr/pair",
+        remoteAddress: clientIp,
+        payload: { pairingCode, clientMac: requestClientMac }
+      });
+
+      assert.equal(response.statusCode, 502, response.body);
+      const body = response.json();
+      assert.equal(body.status, "activation_pending");
+      assert.equal(body.reason, "qr_activation_review");
+      assert.equal(body.retryable, false);
+      assert.match(body.message, /Gastgeber|host/);
+    } finally {
+      try { await app.close(); }
+      finally { await cleanupQrFixture(fixture, registrationId); }
+    }
+  }
+);

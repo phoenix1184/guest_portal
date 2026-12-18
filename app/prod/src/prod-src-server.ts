@@ -36,6 +36,7 @@ import { activateAndLoginHotspotAccess } from "./routes/prod-src-routes-activate
 import { createSmsDeviceAuthorization } from "./lib/prod-src-lib-sms-device-authorization.js";
 import { MikroTikClient } from "./lib/prod-src-lib-mikrotik-client.js";
 import { readFile } from "node:fs/promises";
+import { APP_VERSION, APP_VERSION_LABEL } from "./lib/prod-src-lib-version.js";
 import { applyBrandingMarkers, brandingAssetHeaders, hasBrandingAsset, isBrandingAssetName, loadBrandingAsset } from "./lib/prod-src-lib-branding-assets.js";
 
 setBudgetAlertHandler(sendBudgetAlert);
@@ -275,7 +276,7 @@ app.get("/", async (_request, reply) => {
     hasBrandingAsset(brandingDirectory, "logo"),
     hasBrandingAsset(brandingDirectory, "favicon")
   ]);
-  return reply.type("text/html; charset=utf-8").send(renderPage(applyBrandingMarkers(html, { logo, favicon })));
+  return reply.type("text/html; charset=utf-8").send(renderPage(applyBrandingMarkers(html, { logo, favicon })).replace("<!-- app:version -->", `<p class="app-version">${APP_VERSION_LABEL}</p>`));
 });
 
   let reconciliation: ReturnType<typeof createPortalRouterReconciliation> | undefined;
@@ -324,6 +325,7 @@ app.get("/", async (_request, reply) => {
   app.log.info(
     {
       event: "guest_portal_started",
+      version: APP_VERSION,
       port: config.port,
       logLevel: config.logLevel
     },

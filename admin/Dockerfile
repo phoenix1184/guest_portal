@@ -57,8 +57,9 @@ RUN npm run check:private
 # Production bundle at the same path as the tsc output, so ../public/admin.css still resolves.
 FROM build AS bundle
 RUN npm run audit:production
-RUN node node_modules/esbuild/bin/esbuild \
+RUN V=$(node -p "require('./package.json').version") && node node_modules/esbuild/bin/esbuild \
       dist/admin-prod-src-server.js \
+      "--define:__APP_VERSION__=\"$V\"" \
       --bundle --platform=node --target=node24 --format=esm \
       --outfile=bundle/dist/admin-prod-src-server.js \
       --minify --keep-names \
@@ -120,7 +121,7 @@ CMD ["node", "dist/admin-prod-src-server.js"]
 # Final image: the prepared root filesystem as ONE layer. Files removed above (OpenSSL, zlib,
 # apk, busybox) are really gone instead of only being hidden by a later layer.
 FROM scratch AS runtime
-LABEL org.opencontainers.image.version="5.9.5"
+LABEL org.opencontainers.image.version="5.9.6"
 COPY --from=runtime_root / /
 COPY docs/ADMIN_LOGIN.md docs/QR_DISPLAY.md /app/docs/
 ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \

@@ -422,13 +422,13 @@ test('Router startup: boundary validation precedes factory and listener; failure
   for (const failure of [null, 'boundary', 'factory']) {
     const events = [];
     const marker = new Error('PRIVATE_STARTUP_FIXTURE');
-    const make = new Function('assertGuestDatabaseBoundary', 'createQueuedRouterReconciliation', 'pool', 'app', 'config', 'adminLogLevel',
+    const make = new Function('assertGuestDatabaseBoundary', 'createQueuedRouterReconciliation', 'pool', 'app', 'config', 'adminLogLevel', 'APP_VERSION',
       'let liveRouterReconciliation=null;' + startCode + ';return start;');
     const start = make(async () => { events.push('boundary'); if (failure === 'boundary') throw marker; },
       () => { events.push('factory'); if (failure === 'factory') throw marker;
         return { warning: null, service: { start() { events.push('timer'); } } }; }, {},
       { async listen() { events.push('listen'); }, log: { info() { events.push('info'); }, warn() { events.push('warning'); } } },
-      { host: '127.0.0.1', port: 0 }, () => 'info');
+      { host: '127.0.0.1', port: 0 }, () => 'info', 'test');
     if (failure) await assert.rejects(start, error => error === marker); else await start();
     assert.deepEqual(events, failure === 'boundary' ? ['boundary'] : failure === 'factory'
       ? ['boundary', 'factory'] : ['boundary', 'factory', 'listen', 'info']);

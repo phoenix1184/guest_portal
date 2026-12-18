@@ -70,8 +70,9 @@ WORKDIR /app
 
 RUN npm audit --omit=dev --audit-level=low
 
-RUN node node_modules/esbuild/bin/esbuild \
+RUN V=$(node -p "require('./package.json').version") && node node_modules/esbuild/bin/esbuild \
       dist/prod/src/prod-src-server.js \
+      "--define:__APP_VERSION__=\"$V\"" \
       --bundle --platform=node --target=node24 --format=esm \
       --outbase=dist --outdir=bundle/dist \
       --minify --keep-names \
@@ -152,7 +153,7 @@ CMD ["node", "dist/prod/src/prod-src-server.js"]
 # Final image: the prepared root filesystem as ONE layer. Files removed above (OpenSSL, zlib,
 # apk, busybox) are really gone instead of only being hidden by a later layer.
 FROM scratch AS runtime
-LABEL org.opencontainers.image.version="5.9.5"
+LABEL org.opencontainers.image.version="5.9.6"
 COPY --from=runtime_root / /
 ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     NODE_ENV=production

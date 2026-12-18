@@ -103,6 +103,34 @@ for (const mode of ['initial', 'retry', 'deletion-upgrade']) {
   });
 }
 
+// Audit entry follows the locked operation; the connection is released before the read-back.
+for (const [label, operationType, resetRows, deleteGuest, expected] of [
+  ['retry of a deletion', 'delete_guest', 1, false, 'guest_deletion_requested'],
+  ['retry of a revocation that was reset', 'revoke_access', 1, false, 'guest_access_revocation_retry_requested'],
+  ['retry that changed nothing', 'revoke_access', 0, false, 'guest_access_revocation_requested'],
+  ['upgrade to deletion', 'revoke_access', 0, true, 'guest_deletion_requested']
+]) {
+  test('Admin revocation audit: ' + label + ' is logged as ' + expected, async () => {
+    const events = [];
+    const previous = randomUUID();
+    const client = { async query(sql, values) {
+      events.push(sql.startsWith('COMMIT') ? 'COMMIT' : 'q');
+      if (sql.includes('SELECT id, access_revocation_operation_id')) return { rowCount: 1, rows: [{ id: 7, access_revocation_operation_id: previous }] };
+      if (sql.includes('SELECT operation_type FROM public.guest_access_operations')) return { rowCount: 1, rows: [{ operation_type: operationType }] };
+      if (sql.includes("status IN ('needs_review','retry_pending')")) return { rowCount: resetRows, rows: [] };
+      if (sql.includes('INSERT INTO public.admin_audit_log')) client.action = values[1];
+      return { rowCount: 0, rows: [] };
+    }, release() { events.push('RELEASE'); } };
+    const pool = { async connect() { return client; }, async query() { events.push('READBACK'); return { rows: [{ registration_id: 7 }] }; } };
+    const { requestGuestAccessRevocation } = await loadIsolatedAdminModule('admin-prod-src-guest-access-operations.js', { pool, randomUUID }, ['requestGuestAccessRevocation']);
+    await requestGuestAccessRevocation(7, 'audit-test', randomUUID(), !deleteGuest, deleteGuest);
+    assert.equal(client.action, expected);
+    // Connection first, read-back second: otherwise a busy pool times out after the commit.
+    assert.ok(events.indexOf('RELEASE') < events.indexOf('READBACK'));
+    assert.equal(events.filter(e => e === 'RELEASE').length, 1);
+  });
+}
+
 // Router revocation itself is tested on the only implementation in use (app worker):
 // app/inte/src/lib/inte-src-lib-guest-revocation.test.ts
 

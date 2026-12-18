@@ -157,8 +157,8 @@ docker exec <container> node -e 'console.log(process.versions.node)'
 | admin `test` build fails with `app_source` not found | pass `--build-context app_source=app` |
 | `exec: "sh": executable file not found` | intended: the images contain no shell. Use `docker exec <container> node -e '…'` and exec-form health checks |
 
-## Public release 5.9.5
+## Public release 5.9.6
 
 From a clean checkout, run `bash deploy/release.sh --verify-only` on a dedicated Docker builder with Bash, Node.js, Python 3, OpenSSL, Compose and BuildKit. This checks isolation, dependencies, both test suites and desktop and mobile workflows against separate PostgreSQL 19 databases. It leaves existing release tags intact. The working directory is removed after a successful run and kept with its logs after a failure. A tagging run (without `--verify-only`) writes `release-manifest.json` (version, image IDs, test counts) into the checkout.
 
-Run `bash deploy/release.sh` on a builder without conflicting tags to repeat verification and tag the tested images as `guest-portal:5.9.5` and `guest-portal-admin:5.9.5`. This does not publish or deploy them. Compose expects these images locally; load both for an installation with administration. Development builds tagged `local` are not release artifacts.
+Run `bash deploy/release.sh` on a builder without conflicting tags to repeat verification and tag the tested images as `guest-portal:5.9.6` and `guest-portal-admin:5.9.6`. This does not publish or deploy them. Compose expects these images locally; load both for an installation with administration. Development builds tagged `local` are not release artifacts.
