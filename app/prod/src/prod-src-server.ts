@@ -36,7 +36,7 @@ import { activateAndLoginHotspotAccess } from "./routes/prod-src-routes-activate
 import { createSmsDeviceAuthorization } from "./lib/prod-src-lib-sms-device-authorization.js";
 import { MikroTikClient } from "./lib/prod-src-lib-mikrotik-client.js";
 import { readFile } from "node:fs/promises";
-import { APP_VERSION, APP_VERSION_LABEL } from "./lib/prod-src-lib-version.js";
+import { APP_VERSION, APP_VERSION_CSS, APP_VERSION_LABEL } from "./lib/prod-src-lib-version.js";
 import { applyBrandingMarkers, brandingAssetHeaders, hasBrandingAsset, isBrandingAssetName, loadBrandingAsset } from "./lib/prod-src-lib-branding-assets.js";
 
 setBudgetAlertHandler(sendBudgetAlert);
@@ -210,6 +210,13 @@ app.get("/portal-runtime-config.js", async (_request, reply) => {
     .send(
       runtimeConfigScript("GUEST_PORTAL_CONFIG", { guestWifiSsid: config.guestWifiSsid, emailCodeLength: config.otp.length, qrCodeLength: config.qr.pairingCodeLength, qrEnabled: config.qr.enabled, showQr: config.qr.enabled || config.ui.qrShowWhenDisabled, showSms: config.sms.enabled || config.ui.smsShowWhenDisabled, smsEnabled: config.sms.enabled, smsCodeLength: config.sms.enabled ? config.sms.otpLength : 6, smsResendCooldownSeconds: config.sms.enabled ? config.sms.resendCooldownSeconds : 60 })
     );
+});
+
+app.get("/app-version.css", async (_request, reply) => {
+  // Own file, not part of portal.css: a private branding stylesheet replaces portal.css completely.
+  reply.header("Cache-Control", "public, max-age=300");
+  reply.header("X-Content-Type-Options", "nosniff");
+  return reply.type("text/css; charset=utf-8").send(APP_VERSION_CSS);
 });
 
 app.get("/portal.css", async (_request, reply) => {

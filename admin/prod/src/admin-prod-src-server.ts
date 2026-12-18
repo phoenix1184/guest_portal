@@ -28,7 +28,7 @@ import { closeDatabase, pool } from "./admin-prod-src-db.js";
 import { assertGuestDatabaseBoundary } from "./admin-prod-src-db-boundary.js";
 import { accessResumeBrowserScript, budgetResetBrowserScript, escapeHtml, page, sendBrowserScript } from "./admin-prod-src-html.js";
 import type { QrAccessType } from "./admin-prod-src-qr-service.js";
-import { APP_VERSION } from "./admin-prod-src-version.js";
+import { APP_VERSION, APP_VERSION_CSS } from "./admin-prod-src-version.js";
 
 let liveRouterReconciliation: QueuedRouterReconciliation | null = null;
 let listenerStartLogged = false;
@@ -231,6 +231,13 @@ app.get("/admin-runtime-config.js", async (_request, reply) => {
   reply.header("Expires", "0");
   reply.header("X-Content-Type-Options", "nosniff");
   return reply.type("application/javascript; charset=utf-8").send(runtimeConfigScript("GUEST_ADMIN_CONFIG"));
+});
+
+app.get("/app-version.css", async (_request, reply) => {
+  // Own file, not part of admin.css: a private branding stylesheet replaces admin.css completely.
+  reply.header("Cache-Control", "public, max-age=300");
+  reply.header("X-Content-Type-Options", "nosniff");
+  return reply.type("text/css; charset=utf-8").send(APP_VERSION_CSS);
 });
 
 app.get("/admin.css", async (_request, reply) => {

@@ -1,13 +1,13 @@
 {
   "/": {
-    "sha256": "b6a13696bea914ed877eaa28931f234d2590264ab49f4699e0b78e7b177cd195",
-    "bytes": 26510,
+    "sha256": "1dee59e6ae27868f146c2c48c7f895fe7d81158efb84b2c693412a41d8c65224",
+    "bytes": 26560,
     "etag": null,
     "contentType": "text/html; charset=utf-8"
   },
   "/?lang=en": {
-    "sha256": "52ad125ad017586ce9d245b2c705564e0d33f73789bb65c730873ac325bc0127",
-    "bytes": 26002,
+    "sha256": "11d8e06656a38a8dd83744590fad1413a42d500c71231a7f6fa1c6b0a0cc8ea1",
+    "bytes": 26052,
     "etag": null,
     "contentType": "text/html; charset=utf-8"
   },
@@ -18,8 +18,8 @@
     "contentType": "application/javascript; charset=utf-8"
   },
   "/admin.css": {
-    "sha256": "0a546173a4c88fbcdfa37046600bb0ee19b8852f504e1f2199fd70e0735fe8cd",
-    "bytes": 4994,
+    "sha256": "c670864e63339d4b15da4740579ddf1eaeb2f73689c652ccb1c7c48496b51b25",
+    "bytes": 4828,
     "etag": null,
     "contentType": "text/css; charset=utf-8"
   },

@@ -204,6 +204,7 @@ export function page(
   <!-- branding:favicon -->
   <!-- i18n:runtime-config -->
   <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/app-version.css">
 </head>
 <body>
   <main>

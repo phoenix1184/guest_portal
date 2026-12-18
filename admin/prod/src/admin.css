@@ -54,4 +54,3 @@ dialog::backdrop { background: rgb(0 0 0 / 50%); }
 /* 30-day request: approval in the admin functions */
 .button-row { display: flex; flex-wrap: wrap; gap: .5rem; }
 .history-card-chip.history-card-chip-attention { color: inherit; border-color: currentColor; font-weight: 600; }
-.app-version { margin: 20px 0 0; padding: 0 16px calc(12px + env(safe-area-inset-bottom)); text-align: center; font-size: .75rem; color: var(--muted); opacity: .7; }
