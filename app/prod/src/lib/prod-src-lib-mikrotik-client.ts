@@ -24,6 +24,7 @@ export type MikroTikHotspotUser = {
 export type MikroTikHotspotHost = {
   address?: string;
   "mac-address"?: string;
+  authorized?: string | boolean;
 };
 
 export type MikroTikActiveLogin = {
@@ -281,7 +282,7 @@ export class MikroTikClient {
       {
         method: "POST",
         body: JSON.stringify({
-          ".proplist": ["address", "mac-address"],
+          ".proplist": ["address", "mac-address", "authorized"],
           ".query": [`address=${address}`]
         })
       }

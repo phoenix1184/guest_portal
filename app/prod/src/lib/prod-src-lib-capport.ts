@@ -1,6 +1,6 @@
 import { isIpv4InCidr, normalizedIpv4, parseIpv4Cidr } from "./prod-src-lib-guest-network.js";
 
-export type CapportHost = { address?: string; "mac-address"?: string } | null;
+export type CapportHost = { address?: string; "mac-address"?: string; authorized?: string | boolean } | null;
 
 export type CapportDeps = {
   guestNetworkCidr: string;
@@ -31,18 +31,22 @@ export async function resolveCaptiveStatus(deps: CapportDeps, clientIp: string |
   if (!sourceIp || !isIpv4InCidr(sourceIp, parseIpv4Cidr(deps.guestNetworkCidr))) return fallback;
 
   let mac: string | null = null;
+  let routerDenies = false;
   try {
     const host = await deps.findHostByAddress(sourceIp);
     const hostIp = normalizedIpv4(host?.address);
     const hostMac = typeof host?.["mac-address"] === "string" ? host["mac-address"].trim().toUpperCase() : "";
     if (hostIp === sourceIp && macPattern.test(hostMac)) mac = hostMac;
+    // The database marks a device active before the router login happens. Only an explicit "not
+    // authorized" from the router keeps the client captive; a host without the field keeps the old behaviour.
+    routerDenies = host?.authorized === false || host?.authorized === "false";
   } catch {
     return fallback;
   }
   if (!mac) return fallback;
 
   try {
-    if (await deps.isDeviceActive(mac)) return { captive: false };
+    if (!routerDenies && await deps.isDeviceActive(mac)) return { captive: false };
   } catch {
     return fallback;
   }

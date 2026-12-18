@@ -242,6 +242,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "msg.wi_fi_access_could_not_restored": "Der WLAN-Zugang konnte nicht wiederhergestellt werden. Bitte bleibe mit {guestWifiSsid} verbunden und versuche es erneut.",
   "msg.wi_fi_access_not_activated_yet": "Der WLAN-Zugang ist noch nicht aktiviert. Bitte verbinde das angemeldete Gerät mit {guestWifiSsid} und versuche es erneut.",
   "msg.wi_fi_activation_not_confirmed_yet": "Die WLAN-Aktivierung ist noch nicht bestätigt. Bleibe mit dem Gäste-WLAN verbunden und versuche es erneut.",
+  "msg.qr_activation_needs_review": "Dein Zugang konnte nicht automatisch abgeschlossen werden. Ein erneuter Versuch hilft nicht, bitte den Gastgeber um Prüfung.",
   "msg.wi_fi_sign_in_has_been": "Die WLAN-Anmeldung wurde ausgeführt, ihr QR-Abschluss ist noch ausstehend. Bleibe verbunden und versuche es erneut.",
   "msg.you_can_enter_code_manually_in": "Du kannst den Code im Gästeportal manuell eingeben.\n\n",
   "msg.your_confirmation_code": "Dein Bestätigungscode lautet: {otpCode}\n\n",

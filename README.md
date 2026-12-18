@@ -296,7 +296,7 @@ in `app/init_guest_portal.sql`). Installations older than 5.9 must apply the old
 
 ## Development
 
-Architecture and the source-copy rule: [app/docs/ARCHITECTURE.md](app/docs/ARCHITECTURE.md). Release procedure: [app/docs/BUILDING.md](app/docs/BUILDING.md#public-release-593).
+Architecture and the source-copy rule: [app/docs/ARCHITECTURE.md](app/docs/ARCHITECTURE.md). Release procedure: [app/docs/BUILDING.md](app/docs/BUILDING.md#public-release-594).
 
 ```sh
 # build images

@@ -16,6 +16,7 @@ export async function requestGuestAccessRevocation(
   registrationId: number, actor: string, idempotencyKey: string, retry: boolean, deleteGuest = false
 ) {
   const client = await pool.connect();
+  let released = false;
   try {
     await client.query("BEGIN");
     await client.query("SET LOCAL lock_timeout='5s'");
@@ -28,8 +29,14 @@ export async function requestGuestAccessRevocation(
     if (!registration.rowCount) throw Object.assign(new Error(t("msg.registration_not_found")), { statusCode: 404 });
     const previousId = registration.rows[0].access_revocation_operation_id;
     let operationId: string;
+    // The audit entry follows the locked operation, not the request flags: a retry of a deletion is a deletion.
+    let isDelete = deleteGuest;
+    let retryApplied = false;
     if (previousId) {
       operationId = previousId;
+      const prior = await client.query(
+        "SELECT operation_type FROM public.guest_access_operations WHERE id=$1 FOR UPDATE", [operationId]);
+      if (prior.rows[0]?.operation_type === "delete_guest") isDelete = true;
       if (deleteGuest) {
         await client.query(`
           UPDATE public.guest_access_operations SET operation_type='delete_guest',status='pending',
@@ -38,10 +45,11 @@ export async function requestGuestAccessRevocation(
           WHERE id=$1 AND operation_type<>'delete_guest'`, [operationId, actor, idempotencyKey]);
       }
       if (retry) {
-        await client.query(`
+        const reset = await client.query(`
           UPDATE public.guest_access_operations SET status='pending', attempt_count=0,
             next_attempt_at=NULL, claim_token=NULL, lease_until=NULL, last_error_code=NULL, updated_at=now()
           WHERE id=$1 AND status IN ('needs_review','retry_pending')`, [operationId]);
+        retryApplied = reset.rowCount === 1;
       }
     } else {
       const reused = await client.query(
@@ -83,15 +91,19 @@ export async function requestGuestAccessRevocation(
     await client.query(`
       INSERT INTO public.admin_audit_log(actor_type,actor_id,action,target_type,target_id,result,metadata_json)
       VALUES('authentik_user',$1,$2,'registration',$3,'success',$4::jsonb)`,
-      [actor, deleteGuest ? "guest_deletion_requested" :
-        retry ? "guest_access_revocation_retry_requested" : "guest_access_revocation_requested",
+      [actor, isDelete ? "guest_deletion_requested" :
+        retryApplied ? "guest_access_revocation_retry_requested" : "guest_access_revocation_requested",
        String(registrationId), JSON.stringify({ operationId })]);
     await client.query("COMMIT");
+    // Free the connection before the read-back: with all pool slots busy it would otherwise time out
+    // although the change is already stored.
+    client.release();
+    released = true;
     return await getGuestAccessOperation(registrationId);
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
+    if (!released) await client.query("ROLLBACK").catch(() => undefined);
     throw error;
   } finally {
-    client.release();
+    if (!released) client.release();
   }
 }

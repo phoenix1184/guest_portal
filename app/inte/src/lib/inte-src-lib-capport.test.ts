@@ -57,3 +57,23 @@ test("capport: database failure while checking activity falls back to captive", 
   assert.equal(body.captive, true);
   assert.equal(JSON.stringify(body).includes("db down"), false);
 });
+
+test("capport: active in the database but not authorized on the router stays captive", async () => {
+  for (const authorized of ["false", false]) {
+    const { d } = deps({
+      async findHostByAddress() { return { address: ip, "mac-address": mac, authorized }; },
+      async isDeviceActive() { return true; }
+    });
+    assert.equal((await resolveCaptiveStatus(d, ip)).captive, true);
+  }
+});
+
+test("capport: active and authorized (or no flag from the router) is not captive", async () => {
+  for (const authorized of ["true", true, undefined]) {
+    const { d } = deps({
+      async findHostByAddress() { return { address: ip, "mac-address": mac, authorized }; },
+      async isDeviceActive() { return true; }
+    });
+    assert.deepEqual(await resolveCaptiveStatus(d, ip), { captive: false });
+  }
+});

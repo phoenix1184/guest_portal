@@ -118,6 +118,19 @@ export async function qrPairRoutes(app: FastifyInstance, dependencies: QrPairDep
     } catch {
       // A failed or timed-out call may already have created router state.
       // Retain the device-bound claim; do not turn an uncertain outcome into terminal failure.
+      // An operation already parked for manual review will not succeed by retrying: say so.
+      const parked = await pool.query(
+        `SELECT 1 FROM public.guest_activation_operations WHERE registration_id=$1 AND device_id=$2 AND status='needs_review'`,
+        [claim.registrationId, claim.deviceId]).then(r => r.rowCount === 1, () => false);
+      if (parked) {
+        logQrEvent(request.log, 'warn', { event: 'guest_qr_activation_needs_review', ...logFields,
+          phase: 'activation', outcome: 'needs_review', retryable: false, reason: 'activation_needs_review'
+        }, 'QR activation needs manual review');
+        return reply.status(502).send({
+          status: 'activation_pending', reason: 'qr_activation_review', retryable: false,
+          message: t("msg.qr_activation_needs_review")
+        });
+      }
       logQrEvent(request.log, 'warn', { event: 'guest_qr_activation_pending', ...logFields,
         phase: 'activation', outcome: 'pending', retryable: true, reason: 'activation_not_completed'
       }, 'QR activation requires retry');

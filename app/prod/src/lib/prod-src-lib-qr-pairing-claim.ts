@@ -119,6 +119,8 @@ export async function claimQrPairing(input: {
       (session.status !== "pending" && session.status !== "claimed") ||
       (session.status === "pending" && (
         session.expiresAt <= now ||
+        // Nothing increments attempt_count: a wrong code cannot be tied to a session. The effective brake on
+        // guessing is the per-IP/MAC pairing budget (pairingBudgets) plus the global QR budget alarm.
         (session.maxAttempts > 0 && session.attemptCount >= session.maxAttempts) ||
         token.status !== "reserved" || token.reservationExpiresAt === null ||
         token.reservationExpiresAt <= now

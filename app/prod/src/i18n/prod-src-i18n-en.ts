@@ -242,6 +242,7 @@ export const en = {
   "msg.wi_fi_access_could_not_restored": "The Wi-Fi access could not be restored. Please stay connected to {guestWifiSsid} and try again.",
   "msg.wi_fi_access_not_activated_yet": "The Wi-Fi access is not activated yet. Please connect the registered device to {guestWifiSsid} and try again.",
   "msg.wi_fi_activation_not_confirmed_yet": "The Wi-Fi activation is not confirmed yet. Stay connected to the guest Wi-Fi and try again.",
+  "msg.qr_activation_needs_review": "Your access could not be completed automatically. Retrying will not help; please ask the host to check it.",
   "msg.wi_fi_sign_in_has_been": "The Wi-Fi sign-in has been carried out, its QR completion is still pending. Stay connected and try again.",
   "msg.you_can_enter_code_manually_in": "You can enter the code manually in the guest portal.\n\n",
   "msg.your_confirmation_code": "Your confirmation code is: {otpCode}\n\n",
