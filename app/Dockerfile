@@ -11,7 +11,7 @@
 # Only the runtime stage is built by default. Developer tests are not part of the image build;
 # the runtime stage runs a few environment checks only.
 
-ARG NODE_IMAGE=node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+ARG NODE_IMAGE=node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0
 ARG ALPINE_IMAGE=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 
 FROM ${NODE_IMAGE} AS dependencies
@@ -152,7 +152,7 @@ CMD ["node", "dist/prod/src/prod-src-server.js"]
 # Final image: the prepared root filesystem as ONE layer. Files removed above (OpenSSL, zlib,
 # apk, busybox) are really gone instead of only being hidden by a later layer.
 FROM scratch AS runtime
-LABEL org.opencontainers.image.version="5.9.2"
+LABEL org.opencontainers.image.version="5.9.3"
 COPY --from=runtime_root / /
 ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     NODE_ENV=production

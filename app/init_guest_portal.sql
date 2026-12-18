@@ -1934,6 +1934,14 @@ CREATE TRIGGER guest_portal_work_notify AFTER INSERT OR UPDATE ON public.guest_a
 CREATE TRIGGER guest_portal_work_notify AFTER INSERT OR UPDATE ON public.router_cleanup_jobs FOR EACH ROW EXECUTE FUNCTION guest_portal_admin.notify_guest_portal_work();
 CREATE TRIGGER guest_portal_work_notify AFTER INSERT OR UPDATE ON public.router_reconciliation_jobs FOR EACH ROW EXECUTE FUNCTION guest_portal_admin.notify_guest_portal_work();
 
+-- Migration history (deploy/migrate.sh). Every file in app/migrations/ that this schema already
+-- contains MUST be listed here, in the same commit that adds the file.
+CREATE TABLE guest_portal_admin.schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now());
+INSERT INTO guest_portal_admin.schema_migrations(name) VALUES
+  ('20261122-holiday-approval.sql'),
+  ('20261129-neutral-display-labels.sql'),
+  ('20261129-worker-wakeup-notify.sql');
+
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 REVOKE ALL ON SCHEMA guest_portal_admin FROM PUBLIC;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA guest_portal_admin FROM PUBLIC;

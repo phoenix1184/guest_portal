@@ -207,9 +207,10 @@ export async function startAccessExtensionWorker(logger:Logger,options:{once?:bo
             WHERE id=$1 AND registration_id=$2 AND active=true AND ends_at=$4 RETURNING id`,
             [target.hotspot_login_id,candidate.registration_id,target.new_ends_at,target.previous_ends_at,holiday,HOLIDAY_PROFILE]);
           if (updated.rowCount!==1) throw new Error('ACCESS_CHANGED');
-          await client.query(`UPDATE public.guest_activation_operations SET ends_at=$3,updated_at=now()
+          // Keep the operation profile equal to the login profile, or a later re-login fails the identity check.
+          await client.query(`UPDATE public.guest_activation_operations SET ends_at=$3,profile=CASE WHEN $6 THEN $7 ELSE profile END,updated_at=now()
             WHERE registration_id=$1 AND device_id=$2 AND mikrotik_username=$4 AND mikrotik_user_id=$5 AND status='succeeded'`,
-            [candidate.registration_id,target.device_id,target.new_ends_at,target.mikrotik_username,target.mikrotik_user_id]);
+            [candidate.registration_id,target.device_id,target.new_ends_at,target.mikrotik_username,target.mikrotik_user_id,holiday,HOLIDAY_PROFILE]);
         }
         const updated=await client.query(`UPDATE public.registrations SET expires_at=$2,updated_at=now()
           WHERE id=$1 AND status='verified' AND access_revoked_at IS NULL RETURNING id`,[candidate.registration_id,operation.new_expires_at]);

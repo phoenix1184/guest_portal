@@ -46,7 +46,7 @@ docker compose version >/dev/null 2>&1 || fail "docker compose (v2) missing."
 command -v openssl >/dev/null 2>&1 || fail "openssl missing (needed for the throw-away certificate of the test proxy)."
 
 # Same base images as the production Dockerfiles / compose (pinned by digest).
-export E2E_NODE_IMAGE=${E2E_NODE_IMAGE:-node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5}
+export E2E_NODE_IMAGE=${E2E_NODE_IMAGE:-node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0}
 export E2E_POSTGRES_IMAGE=${E2E_POSTGRES_IMAGE:-postgres:19-alpine}
 export E2E_ADMIN_IMAGE=${E2E_ADMIN_IMAGE:-guest-portal-admin:e2e}
 export E2E_PORTAL_IMAGE=${E2E_PORTAL_IMAGE:-guest-portal:e2e}

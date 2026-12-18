@@ -26,6 +26,7 @@ async function cleanup(registrationId: number | undefined, actor: string) {
   await pool.query('DELETE FROM public.guest_access_reactivation_targets t USING public.guest_access_reactivations a WHERE t.reactivation_id=a.id AND a.registration_id=$1', [registrationId]);
   await pool.query('DELETE FROM public.guest_access_reactivations WHERE registration_id=$1', [registrationId]);
   await pool.query('DELETE FROM public.guest_access_operations WHERE registration_id=$1', [registrationId]);
+  await pool.query('DELETE FROM public.guest_activation_operations WHERE registration_id=$1', [registrationId]);
   await pool.query('DELETE FROM public.hotspot_logins WHERE registration_id=$1', [registrationId]);
   await pool.query('DELETE FROM public.registration_devices WHERE registration_id=$1', [registrationId]);
   await pool.query('DELETE FROM public.registrations WHERE id=$1', [registrationId]);
@@ -46,6 +47,11 @@ for (const scenario of ['success', 'decided-meanwhile', 'profile-unconfirmed'] a
       const username = `guest-${registrationId}-${deviceId}-abcdef12`;
       const loginId: number = (await pool.query(`INSERT INTO public.hotspot_logins(registration_id,device_id,mikrotik_username,mikrotik_user_id,profile,starts_at,ends_at)
         VALUES($1,$2,$3,'*B1','default',$4,$5) RETURNING id`, [registrationId, deviceId, username, starts, previous])).rows[0].id;
+      // The succeeded activation operation of this login: a later re-login compares its profile with the login row.
+      await pool.query(`INSERT INTO public.guest_activation_operations(id,registration_id,device_id,mikrotik_username,mikrotik_user_id,
+          password_ciphertext,password_iv,password_tag,profile,starts_at,ends_at,status,router_create_state,completed_at)
+        VALUES($1,$2,$3,$4,'*B1','AAAA','AAAAAAAAAAAAAAAA','AAAAAAAAAAAAAAAAAAAAAA==','default',$5,$6,'succeeded','confirmed',now())`,
+        ['abcdef12-0000-4000-8000-' + randomUUID().slice(-12), registrationId, deviceId, username, starts, previous]);
       await pool.query(`INSERT INTO public.guest_access_extensions(id,registration_id,requested_by,idempotency_key,duration_hours,previous_expires_at,new_expires_at,kind)
         VALUES($1,$2,$3,$1,696,$4,$5,'holiday_approval')`, [extensionId, registrationId, actor, previous, next]);
       await pool.query(`INSERT INTO public.guest_access_extension_targets(extension_id,hotspot_login_id,device_id,mikrotik_username,mikrotik_user_id,previous_ends_at,new_ends_at)
@@ -80,11 +86,14 @@ for (const scenario of ['success', 'decided-meanwhile', 'profile-unconfirmed'] a
         assert.equal(state.holiday_decision, 'approved'); assert.equal(state.holiday_decided_by, actor);
         assert.equal(state.expires_at.getTime(), next.getTime()); assert.equal(state.ends_at.getTime(), next.getTime());
         assert.equal(state.profile, 'holiday'); assert.equal(state.audits, 1);
+        const op = (await pool.query('SELECT profile,ends_at FROM public.guest_activation_operations WHERE registration_id=$1', [registrationId])).rows[0];
+        assert.equal(op.profile, 'holiday'); assert.equal(op.ends_at.getTime(), next.getTime());
       } else {
         // Nothing is marked as approved unless the router change was confirmed.
         assert.notEqual(state.status, 'succeeded');
         assert.equal(state.is_holiday_guest, false); assert.equal(state.access_duration_hours, 24);
         assert.equal(state.ends_at.getTime(), previous.getTime()); assert.equal(state.profile, 'default'); assert.equal(state.audits, 0);
+        assert.equal((await pool.query('SELECT profile FROM public.guest_activation_operations WHERE registration_id=$1', [registrationId])).rows[0].profile, 'default');
         if (scenario === 'decided-meanwhile') {
           assert.equal(state.status, 'needs_review'); assert.equal(state.last_error_code, 'ACCESS_CHANGED');
           assert.deepEqual(profiles, []);
